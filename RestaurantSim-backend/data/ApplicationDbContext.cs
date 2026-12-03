@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using RestaurantSim.Models;
 
 namespace RestaurantSim.Data;
@@ -14,8 +15,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     }
 
     public DbSet<GameSession> GameSessions => Set<GameSession>();
-    public DbSet<SessionParticipant> SessionParticipants
-    => Set<SessionParticipant>();
+    public DbSet<SessionParticipant> SessionParticipants =>
+        Set<SessionParticipant>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<Goal> Goals => Set<Goal>();
@@ -24,16 +25,29 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     {
         base.OnModelCreating(builder);
 
+        // These properties are written using DateTime.UtcNow.
+        // SQL Server does not preserve DateTime.Kind.
+        var utcConverter = new ValueConverter<DateTime, DateTime>(
+            value => value,
+            value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+
         builder.Entity<GameSession>(session =>
         {
             session.Property(s => s.JoinCode)
-                .IsRequired();
+                .IsRequired()
+                .HasMaxLength(6);
 
             session.HasIndex(s => s.JoinCode)
                 .IsUnique();
 
             session.Property(s => s.CreatorId)
                 .IsRequired();
+
+            session.Property(s => s.CreatedAtUtc)
+                .HasConversion(utcConverter);
+
+            session.Property(s => s.StartedAtUtc)
+                .HasConversion(utcConverter);
 
             session.HasOne<IdentityUser>()
                 .WithMany()
@@ -45,6 +59,9 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
         {
             participant.Property(p => p.Nickname)
                 .IsRequired();
+
+            participant.Property(p => p.JoinedAtUtc)
+                .HasConversion(utcConverter);
 
             participant.HasOne<GameSession>()
                 .WithMany()
@@ -74,7 +91,7 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
             {
                 table.HasCheckConstraint(
                     "CK_Teams_ProfileNumber",
-                    "\"ProfileNumber\" >= 1 AND \"ProfileNumber\" <= 6");
+                    "[ProfileNumber] BETWEEN 1 AND 8");
             });
         });
 
