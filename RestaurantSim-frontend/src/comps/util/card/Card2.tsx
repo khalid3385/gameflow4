@@ -24,7 +24,11 @@ export const CardBody = ({ children, className = "", ...props }: CardProps) => {
   );
 };
 
-export const CardFooter = ({ children, className = "", ...props }: CardProps) => {
+export const CardFooter = ({
+  children,
+  className = "",
+  ...props
+}: CardProps) => {
   return (
     <div
       className={`bg-surface-darker px-6 py-4 border-t border-context-border flex items-center ${className}`}

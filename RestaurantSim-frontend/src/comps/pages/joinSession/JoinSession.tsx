@@ -15,7 +15,7 @@ export type JoinedTeam = {
 
 export default function JoinSession() {
   const [team, setTeam] = useState<JoinedTeam | null>(null);
-  const [members, setMembers] = useState(["jacob"]);
+  const [members, setMembers] = useState([]);
 
   function handleAddMember(name) {
     setMembers(m => [...m, name])

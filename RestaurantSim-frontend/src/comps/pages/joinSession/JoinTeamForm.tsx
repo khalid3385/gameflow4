@@ -1,4 +1,4 @@
-import React from "react";
+
 import { useForm, type SubmitHandler } from "react-hook-form";
 import type { JoinedTeam } from "./JoinSession";
 import { CardHeader } from "../../util/card/CardHeader";
@@ -74,8 +74,8 @@ const JoinTeamForm = ({ setTeam }) => {
             errorContent={errors?.code?.message}
             labelContent={"Team code"}
             type="text"
-            inputMode="numeric"
-            maxLength={6}
+            // inputMode="numeric"
+            // maxLength={6}
             // required
           />
           <SubmitButton
