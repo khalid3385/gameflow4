@@ -1,5 +1,5 @@
 
-import { doelstellingen } from './ProfielGegevens'
+
 
 /**
  * Type voor het resultaat van de profielberekening.

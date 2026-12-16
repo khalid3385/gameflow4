@@ -62,11 +62,14 @@ export default function JoinSession() {
     return () => controller.abort();
   }, [savedCode]);
 
+  const joinedCode = team?.joinCode;
+  const gameStarted = team?.gameStarted;
+
   // Check every 3 seconds whether the host has started the game.
   useEffect(() => {
-    if (!team || team.gameStarted) return;
+    if (!joinedCode || gameStarted) return;
 
-    const code = team.joinCode;
+    const code = joinedCode;
     const interval = setInterval(async () => {
       try {
         const response = await lookupTeam(code);
@@ -84,7 +87,7 @@ export default function JoinSession() {
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [team?.joinCode, team?.gameStarted]);
+  }, [joinedCode, gameStarted]);
 
   function rememberTeam(joined: JoinedTeam) {
     writeTabValue(JOIN_CODE_KEY, joined.joinCode);

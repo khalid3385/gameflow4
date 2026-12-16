@@ -25,7 +25,7 @@ const SignUp = () => {
     handleSubmit,
     setError,
     clearErrors,
-    watch,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<FormFields>();
 
@@ -130,11 +130,11 @@ const SignUp = () => {
                 validate: (val: string) => {
                   if (errors?.password) return;
 
-                  if (watch("password") && !val) {
+                  if (getValues("password") && !val) {
                     return "Confirm your password";
                   }
 
-                  if (watch("password") && watch("password") != val) {
+                  if (getValues("password") && getValues("password") != val) {
                     return "Password does not match";
                   }
                 },
