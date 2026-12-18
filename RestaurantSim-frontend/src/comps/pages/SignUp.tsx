@@ -25,7 +25,7 @@ const SignUp = () => {
     handleSubmit,
     setError,
     clearErrors,
-    watch,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<FormFields>();
 
@@ -115,7 +115,7 @@ const SignUp = () => {
                 pattern: {
                   value: PWD_REGEX,
                   message:
-                    "Password should be 8-24 characters and include at least 1 letter, 1 number and 1 special character",
+                    "Use 8–24 characters with at least one uppercase letter, one lowercase letter, one number, and one of !@#$%.",
                 },
               })}
               errorContent={
@@ -130,11 +130,11 @@ const SignUp = () => {
                 validate: (val: string) => {
                   if (errors?.password) return;
 
-                  if (watch("password") && !val) {
+                  if (getValues("password") && !val) {
                     return "Confirm your password";
                   }
 
-                  if (watch("password") && watch("password") != val) {
+                  if (getValues("password") && getValues("password") != val) {
                     return "Password does not match";
                   }
                 },

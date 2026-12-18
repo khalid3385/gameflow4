@@ -1,29 +1,38 @@
 import { SubmitButton } from "../../util/Button";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import Input from "../../util/TextInput";
-
 export type Member = {
   name: string;
 };
 
-const AddMemberForm = ({ handleAddMember }) => {
+type AddMemberProps = {
+  handleAddMember: (name: string) => void | Promise<void>;
+};
+
+const AddMemberForm = ({ handleAddMember }: AddMemberProps) => {
   const {
     register,
     handleSubmit,
     reset,
-    clearErrors,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<Member>();
 
-  const onSubmit: SubmitHandler<Member> = async (data: Member) => {
-    clearErrors("root.serverError");
-
-    handleAddMember(data.name);
-    reset();
+  const onSubmit: SubmitHandler<Member> = async ({ name }) => {
+    try {
+      await handleAddMember(name.trim());
+      reset();
+    } catch (error) {
+      setError("name", {
+        type: "server",
+        message:
+          error instanceof Error ? error.message : "Could not add the member.",
+      });
+    }
   };
 
   return (
-    <form className="flex gap-4 w-full" onSubmit={handleSubmit(onSubmit)}>
+    <form className="flex gap-4  w-full " onSubmit={handleSubmit(onSubmit)}>
       <Input
         registration={register("name", {
           required: "Member Name can not be empty",
@@ -31,6 +40,8 @@ const AddMemberForm = ({ handleAddMember }) => {
         errorContent={errors?.name?.message}
         labelContent={"Member Name"}
         containerClassName="flex-1 h-full mt-0!"
+
+        // maxLength={30}
       />
 
       <SubmitButton

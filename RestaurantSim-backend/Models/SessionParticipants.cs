@@ -11,5 +11,4 @@ public class SessionParticipant
     public DateTime JoinedAtUtc { get; set; }
 
     public int? TeamId { get; set; }
-    public int RolId { get; set; }
 }

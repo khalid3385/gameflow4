@@ -1,4 +1,3 @@
-
 namespace RestaurantSim.Models;
 
 public class Team
@@ -7,7 +6,6 @@ public class Team
 
     public int GameSessionId { get; set; }
 
-    // Existing Team API
     public string Name { get; set; } = string.Empty;
 
     public string JoinCode { get; set; } = string.Empty;
@@ -17,6 +15,8 @@ public class Team
     public GameSession GameSession { get; set; } = null!;
 
     public List<TeamMember> Members { get; set; } = [];
+
+    public List<Goal> Goals { get; set; } = [];
 
     // GameFlow simulation
     public string Strategie { get; set; } = string.Empty;

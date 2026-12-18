@@ -22,33 +22,27 @@ const Login = () => {
   } = useForm<FormFields>();
 
   const { login } = useAuth();
-  const onSubmit: SubmitHandler<FormFields> = async (data: FormFields) => {
+  const nav = useNavigate();
+
+  const onSubmit: SubmitHandler<FormFields> = async ({ email, password }) => {
     clearErrors("root.serverError");
 
     try {
-      const response = await login({
-        email: String(data.email ?? "").trim(),
-        password: String(data.password ?? ""),
-      });
+      await login({ email: email.trim(), password });
+      nav("/create", { replace: true });
+    } catch (error) {
+      let message = "Could not reach the server, try again later.";
 
-      if (!response.ok) {
-        setError("root.serverError", {
-          type: "custom",
-          message: "Email and password don't match.",
-        });
-        return;
+      if (error instanceof Error && "status" in error) {
+        message =
+          error.status === 401
+            ? "Email and password don't match."
+            : "Could not log in. Please try again.";
       }
 
-      nav("/create");
-    } catch {
-      setError("root.serverError", {
-        type: "custom",
-        message: "Could not reach the server, try again later.",
-      });
+      setError("root.serverError", { type: "server", message });
     }
   };
-
-  const nav = useNavigate();
 
   const { state, search } = useLocation();
   const accountCreated = state?.accountCreated === true;

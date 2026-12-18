@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using RestaurantSim.Models;
 
 namespace RestaurantSim.Data;
@@ -18,28 +19,39 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Beslissing> Beslissingen => Set<Beslissing>();
     public DbSet<KPI> KPIs => Set<KPI>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
-    public DbSet<Rol> Rollen => Set<Rol>();
-    public DbSet<Doel> Doelen => Set<Doel>();
     public DbSet<Event> Events => Set<Event>();
-    public DbSet<SessionParticipant> SessionParticipants
-    => Set<SessionParticipant>();
+    public DbSet<SessionParticipant> SessionParticipants =>
+        Set<SessionParticipant>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
+    public DbSet<Goal> Goals => Set<Goal>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
+        // SQL Server does not preserve DateTime.Kind.
+        var utcConverter = new ValueConverter<DateTime, DateTime>(
+            value => value,
+            value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+
         builder.Entity<GameSession>(session =>
         {
             session.Property(s => s.JoinCode)
-                .IsRequired();
+                .IsRequired()
+                .HasMaxLength(6);
 
             session.HasIndex(s => s.JoinCode)
                 .IsUnique();
 
             session.Property(s => s.CreatorId)
                 .IsRequired();
+
+            session.Property(s => s.CreatedAtUtc)
+                .HasConversion(utcConverter);
+
+            session.Property(s => s.StartedAtUtc)
+                .HasConversion(utcConverter);
 
             session.HasOne<IdentityUser>()
                 .WithMany()
@@ -52,70 +64,76 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
             participant.Property(p => p.Nickname)
                 .IsRequired();
 
+            participant.Property(p => p.JoinedAtUtc)
+                .HasConversion(utcConverter);
+
             participant.HasOne<GameSession>()
                 .WithMany()
                 .HasForeignKey(p => p.GameSessionId)
-                .OnDelete(DeleteBehavior.Cascade); 
+                .OnDelete(DeleteBehavior.Cascade);
 
-participant.HasOne<Team>()
-    .WithMany()
-    .HasForeignKey(p => p.TeamId)
-    .OnDelete(DeleteBehavior.Restrict);
+            participant.HasOne<Team>()
+                .WithMany()
+                .HasForeignKey(p => p.TeamId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-participant.HasOne<Rol>()
-    .WithMany()
-    .HasForeignKey(p => p.RolId)
-    .OnDelete(DeleteBehavior.Restrict);
- 
         });
 
+        builder.Entity<Team>(team =>
+        {
+            team.HasKey(t => t.Id);
 
-        
-builder.Entity<Team>(team =>
-{
-    team.HasKey(t => t.Id);
+            team.Property(t => t.Name)
+                .IsRequired()
+                .HasMaxLength(50);
 
-    team.Property(t => t.Name)
-        .IsRequired()
-        .HasMaxLength(50);
+            team.Property(t => t.JoinCode)
+                .IsRequired()
+                .HasMaxLength(6);
 
-    team.Property(t => t.JoinCode)
-        .IsRequired()
-        .HasMaxLength(6);
+            team.HasIndex(t => t.JoinCode)
+                .IsUnique();
 
-    team.HasIndex(t => t.JoinCode)
-        .IsUnique();
+            team.Property(t => t.Strategie)
+                .IsRequired();
 
-    team.Property(t => t.Strategie)
-        .IsRequired();
+            team.HasOne(t => t.GameSession)
+                .WithMany(s => s.Teams)
+                .HasForeignKey(t => t.GameSessionId)
+                .OnDelete(DeleteBehavior.Cascade);
 
-    team.HasOne(t => t.GameSession)
-        .WithMany(s => s.Teams)
-        .HasForeignKey(t => t.GameSessionId)
-        .OnDelete(DeleteBehavior.Cascade);
+            team.ToTable(table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Teams_ProfileNumber",
+                    "[ProfileNumber] BETWEEN 1 AND 8");
+            });
+        });
 
-    team.ToTable(table =>
-    {
-        table.HasCheckConstraint(
-            "CK_Teams_ProfileNumber",
-            "\"ProfileNumber\" >= 1 AND \"ProfileNumber\" <= 6");
-    });
-});
+        builder.Entity<TeamMember>(member =>
+        {
+            member.Property(m => m.Name)
+                .IsRequired()
+                .HasMaxLength(50);
 
-builder.Entity<TeamMember>(member =>
-{
-    member.Property(m => m.Name)
-        .IsRequired()
-        .HasMaxLength(50);
+            member.HasOne(m => m.Team)
+                .WithMany(t => t.Members)
+                .HasForeignKey(m => m.TeamId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
-    member.HasOne(m => m.Team)
-        .WithMany(t => t.Members)
-        .HasForeignKey(m => m.TeamId)
-        .OnDelete(DeleteBehavior.Cascade);
-});
+        builder.Entity<Goal>(goal =>
+        {
+            goal.Property(g => g.Description)
+                .IsRequired()
+                .HasMaxLength(200);
 
+            goal.HasOne(g => g.Team)
+                .WithMany(t => t.Goals)
+                .HasForeignKey(g => g.TeamId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
-             
         builder.Entity<Ronde>(ronde =>
         {
             ronde.HasKey(r => r.Id);
@@ -131,136 +149,99 @@ builder.Entity<TeamMember>(member =>
                 .HasForeignKey(r => r.GameSessionId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-ronde.HasOne<Event>()
-    .WithMany()
-    .HasForeignKey(r => r.EventId)
-    .OnDelete(DeleteBehavior.Restrict);
-
-
+            ronde.HasOne<Event>()
+                .WithMany()
+                .HasForeignKey(r => r.EventId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<Beslissing>(beslissing =>
+        {
+            beslissing.HasKey(b => b.Id);
 
+            beslissing.Property(b => b.Aspect)
+                .IsRequired();
 
-builder.Entity<Beslissing>(beslissing =>
-{
-    beslissing.HasKey(b => b.Id);
+            beslissing.Property(b => b.Keuze)
+                .IsRequired();
 
-    beslissing.Property(b => b.Aspect)
-        .IsRequired();
+            beslissing.HasOne<Team>()
+                .WithMany()
+                .HasForeignKey(b => b.TeamId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-    beslissing.Property(b => b.Keuze)
-        .IsRequired();
+            beslissing.HasOne<Ronde>()
+                .WithMany()
+                .HasForeignKey(b => b.RondeId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-    beslissing.HasOne<Team>()
-        .WithMany()
-        .HasForeignKey(b => b.TeamId)
-        .OnDelete(DeleteBehavior.Restrict);
+            beslissing.HasIndex(b => new { b.TeamId, b.RondeId })
+                .IsUnique();
+        });
 
-    beslissing.HasOne<Ronde>()
-        .WithMany()
-        .HasForeignKey(b => b.RondeId)
-        .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<Feedback>(feedback =>
+        {
+            feedback.HasKey(f => f.Id);
 
-    beslissing.HasIndex(b => new { b.TeamId, b.RondeId })
-        .IsUnique();
-});
+            feedback.Property(f => f.Feedback_Tekst)
+                .IsRequired();
 
+            feedback.HasOne<Team>()
+                .WithMany()
+                .HasForeignKey(f => f.TeamId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-builder.Entity<Feedback>(feedback =>
-{
-    feedback.HasKey(f => f.Id);
+            feedback.HasOne<Ronde>()
+                .WithMany()
+                .HasForeignKey(f => f.RondeId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
 
-    feedback.Property(f => f.Feedback_Tekst)
-        .IsRequired();
+        builder.Entity<Event>(gameEvent =>
+        {
+            gameEvent.HasKey(e => e.Id);
 
-    feedback.HasOne<Team>()
-        .WithMany()
-        .HasForeignKey(f => f.TeamId)
-        .OnDelete(DeleteBehavior.Restrict);
+            gameEvent.Property(e => e.E_naam)
+                .IsRequired();
 
-    feedback.HasOne<Ronde>()
-        .WithMany()
-        .HasForeignKey(f => f.RondeId)
-        .OnDelete(DeleteBehavior.Restrict);
-});
+            gameEvent.Property(e => e.Beschrijving)
+                .IsRequired();
 
+            gameEvent.Property(e => e.Effect)
+                .IsRequired();
 
-builder.Entity<Rol>(rol =>
-{
-    rol.HasKey(r => r.Id);
+            gameEvent.HasOne<GameSession>()
+                .WithMany()
+                .HasForeignKey(e => e.GameSessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
-    rol.Property(r => r.R_naam)
-        .IsRequired();
+        builder.Entity<KPI>(kpi =>
+        {
+            kpi.HasKey(k => k.Id);
 
-    rol.HasIndex(r => r.R_naam)
-        .IsUnique();
-});
+            kpi.Property(k => k.Waarde)
+                .HasPrecision(18, 2);
 
-builder.Entity<Doel>(doel =>
-{
-    doel.HasKey(d => d.Id);
+            kpi.Property(k => k.KPI_Naam)
+                .IsRequired();
 
-    doel.Property(d => d.Omschrijving)
-        .IsRequired();
+            kpi.HasOne<Team>()
+                .WithMany()
+                .HasForeignKey(k => k.TeamId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-    doel.Property(d => d.Doel_Soort)
-        .IsRequired();
+            kpi.HasOne<Ronde>()
+                .WithMany()
+                .HasForeignKey(k => k.RondeId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-    doel.HasOne<Team>()
-        .WithMany()
-        .HasForeignKey(d => d.TeamId)
-        .OnDelete(DeleteBehavior.Cascade);
-});
-
-builder.Entity<Event>(gameEvent =>
-{
-    gameEvent.HasKey(e => e.Id);
-
-    gameEvent.Property(e => e.E_naam)
-        .IsRequired();
-
-    gameEvent.Property(e => e.Beschrijving)
-        .IsRequired();
-
-    gameEvent.Property(e => e.Effect)
-        .IsRequired();
-
-    gameEvent.HasOne<GameSession>()
-        .WithMany()
-        .HasForeignKey(e => e.GameSessionId)
-        .OnDelete(DeleteBehavior.Cascade);
-});
-
-
-
-
-builder.Entity<KPI>(kpi =>
-{
-    kpi.HasKey(k => k.Id);
-
-    kpi.Property(k => k.KPI_Naam)
-        .IsRequired();
-
-    kpi.HasOne<Team>()
-        .WithMany()
-        .HasForeignKey(k => k.TeamId)
-        .OnDelete(DeleteBehavior.Restrict);
-
-    kpi.HasOne<Ronde>()
-        .WithMany()
-        .HasForeignKey(k => k.RondeId)
-        .OnDelete(DeleteBehavior.Restrict);
-
-    kpi.HasIndex(k => new
-    {
-        k.TeamId,
-        k.RondeId,
-        k.KPI_Naam
-    }).IsUnique();
-});
-
-
-
-
+            kpi.HasIndex(k => new
+            {
+                k.TeamId,
+                k.RondeId,
+                k.KPI_Naam
+            }).IsUnique();
+        });
     }
 }
