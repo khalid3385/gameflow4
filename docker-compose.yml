@@ -1,0 +1,36 @@
+services:
+  frontend:
+    build: ./RestaurantSim-frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+
+  backend:
+    build: ./RestaurantSim-backend
+    environment:
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=RestaurantSim;Username=postgres;Password=localdemo123"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: RestaurantSim
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: localdemo123
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d RestaurantSim"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
+  
