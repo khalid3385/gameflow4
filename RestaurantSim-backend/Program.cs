@@ -32,6 +32,7 @@ builder.Services
 
 builder.Services.AddScoped<GameSessionService>();
 builder.Services.AddScoped<RestaurantProfileService>();
+builder.Services.AddScoped<TeamKpiObjectiveService>();
 builder.Services.AddSignalR();
 
 var app = builder.Build();
@@ -55,6 +56,7 @@ app.MapAuthEndpoints();
 app.MapSessionEndpoints();
 app.MapTeamEndpoints();
 app.MapRestaurantProfileEndpoints();
+app.MapTeamKpiObjectiveEndpoints();
 
 app.MapHub<SessionMembersHub>(
     "/hubs/session-members",
