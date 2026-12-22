@@ -505,6 +505,31 @@ namespace RestaurantSim.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RestaurantSim.Models.TeamKpiObjective", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ObjectiveIndex")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TeamId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeamId", "ObjectiveIndex")
+                        .IsUnique();
+
+                    b.ToTable("TeamKpiObjectives", t =>
+                        {
+                            t.HasCheckConstraint("CK_TeamKpiObjectives_ObjectiveIndex", "[ObjectiveIndex] BETWEEN 0 AND 9");
+                        });
+                });
+
             modelBuilder.Entity("RestaurantSim.Models.TeamMember", b =>
                 {
                     b.Property<int>("Id")
@@ -692,6 +717,17 @@ namespace RestaurantSim.Migrations
                     b.Navigation("GameSession");
                 });
 
+            modelBuilder.Entity("RestaurantSim.Models.TeamKpiObjective", b =>
+                {
+                    b.HasOne("RestaurantSim.Models.Team", "Team")
+                        .WithMany("KpiObjectives")
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Team");
+                });
+
             modelBuilder.Entity("RestaurantSim.Models.TeamMember", b =>
                 {
                     b.HasOne("RestaurantSim.Models.Team", "Team")
@@ -711,6 +747,8 @@ namespace RestaurantSim.Migrations
             modelBuilder.Entity("RestaurantSim.Models.Team", b =>
                 {
                     b.Navigation("Goals");
+
+                    b.Navigation("KpiObjectives");
 
                     b.Navigation("Members");
                 });

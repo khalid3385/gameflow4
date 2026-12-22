@@ -22,4 +22,6 @@ public class Team
     public string Strategie { get; set; } = string.Empty;
 
     public int Punten { get; set; }
+
+    public List<TeamKpiObjective> KpiObjectives { get; set; } = [];
 }
