@@ -1,10 +1,8 @@
 
 namespace RestaurantSim.Services;
 
-/// <summary>
-/// Berekent de aangepaste gewichten van een restaurantprofiel.
-/// De volgorde van de gewichten komt overeen met de tien doelstellingen.
-/// </summary>
+// Berekent de aangepaste gewichten van een restaurantprofiel.
+// De volgorde van de gewichten komt overeen met de tien doelstellingen.
 public sealed class RestaurantProfileService
 {
     private const int AantalDoelstellingen = 10;

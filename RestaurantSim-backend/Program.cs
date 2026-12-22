@@ -31,6 +31,7 @@ builder.Services
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.AddScoped<GameSessionService>();
+builder.Services.AddScoped<RestaurantProfileService>();
 builder.Services.AddSignalR();
 
 var app = builder.Build();
