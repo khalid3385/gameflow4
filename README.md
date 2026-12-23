@@ -85,3 +85,39 @@ The Vite dev server proxies `/auth`, `/sessions`, `/teams` and `/hubs` (WebSocke
 - `main` is the stable branch, `dev` is the integration branch, features are built on their own branch.
 - Changes go into `dev` through a pull request, with 2 approvals.
 - Never commit secrets (passwords, connection strings, `.env` files).
+
+
+## Docker
+
+### Vereisten
+
+- Docker Desktop
+
+### Applicatie starten
+
+Genereer eerst een lokaal databasewachtwoord via PowerShell:
+
+```powershell
+if (-not (Test-Path .env)) {
+    $password = "Restau!9" + [guid]::NewGuid().ToString("N")
+    "MSSQL_SA_PASSWORD=$password" | Set-Content .env
+}
+```
+
+Start vervolgens de containers:
+
+```powershell
+docker compose up -d --build
+```
+
+Open de applicatie via http://localhost:8081.
+
+De databasemigraties worden automatisch uitgevoerd.
+
+### Applicatie stoppen
+
+```powershell
+docker compose down
+```
+
+De databasegegevens blijven bewaard in een Docker-volume.
