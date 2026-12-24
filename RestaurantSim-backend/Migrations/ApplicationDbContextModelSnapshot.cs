@@ -528,6 +528,36 @@ namespace RestaurantSim.Migrations
                     b.ToTable("TeamMembers");
                 });
 
+            modelBuilder.Entity("RestaurantSim.Models.TeamProfielWaarde", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Beginwaarde")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsGekozen")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("KpiNaam")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("TeamId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeamId", "KpiNaam")
+                        .IsUnique();
+
+                    b.ToTable("TeamProfielWaarden");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -701,6 +731,15 @@ namespace RestaurantSim.Migrations
                         .IsRequired();
 
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("RestaurantSim.Models.TeamProfielWaarde", b =>
+                {
+                    b.HasOne("RestaurantSim.Models.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RestaurantSim.Models.GameSession", b =>
