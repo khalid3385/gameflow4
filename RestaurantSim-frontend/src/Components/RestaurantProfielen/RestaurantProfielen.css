@@ -196,3 +196,58 @@
     font-size: 13px;
   }
 }
+
+/* Informatie over het huidige team en restaurantprofiel */
+.team-profile-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 25px;
+  margin: 15px 0;
+  padding: 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+/* Opslaan van de gekozen KPI-doelstellingen */
+.save-kpi-button {
+  margin-top: 20px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background-color: #2563eb;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.save-kpi-button:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+.save-kpi-button:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+}
+
+/* Bevestiging dat de doelstellingen zijn opgeslagen */
+.kpi-success {
+  margin-top: 15px;
+  padding: 12px;
+  border: 1px solid #16a34a;
+  border-radius: 8px;
+  color: #15803d;
+}
+
+/* Mobiele weergave van teamgegevens */
+@media (max-width: 600px) {
+  .team-profile-info {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .save-kpi-button {
+    width: 100%;
+  }
+}

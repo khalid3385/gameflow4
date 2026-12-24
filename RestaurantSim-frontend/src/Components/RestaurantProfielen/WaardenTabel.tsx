@@ -1,32 +1,30 @@
 
 type WaardenTabelProps = {
-  doelstellingen: string[]
-  beginWaarden: number[]
-  nieuweWaarden?: number[]
-}
+  doelstellingen: string[];
+  beginWaarden: number[];
+  nieuweWaarden?: number[];
+  gekozenDoelstellingen?: number[];
+};
 
-/**
- * Toont de beginwaarden van een restaurantprofiel.
- * Als nieuwe waarden zijn meegegeven, toont de tabel ook de verschillen.
- */
 export default function WaardenTabel({
   doelstellingen,
   beginWaarden,
   nieuweWaarden,
+  gekozenDoelstellingen = [],
 }: WaardenTabelProps) {
-  // Bereken de som van de beginwaarden.
   const beginTotaal = beginWaarden.reduce(
     (totaal, waarde) => totaal + waarde,
     0,
-  )
+  );
 
-  // Bereken de som van de nieuwe waarden als die beschikbaar zijn.
   const nieuwTotaal = nieuweWaarden
-    ? nieuweWaarden.reduce((totaal, waarde) => totaal + waarde, 0)
-    : null
+    ? nieuweWaarden.reduce(
+        (totaal, waarde) => totaal + waarde,
+        0,
+      )
+    : null;
 
-  // Controleer of er nieuwe waarden zijn meegegeven.
-  const toontNieuweWaarden = nieuweWaarden !== undefined
+  const toontNieuweWaarden = nieuweWaarden !== undefined;
 
   return (
     <div className="table-container">
@@ -34,12 +32,13 @@ export default function WaardenTabel({
         <thead>
           <tr>
             <th>Doelstelling</th>
-            <th>Beginwaarde</th>
+            <th>Startgewicht</th>
 
             {toontNieuweWaarden && (
               <>
-                <th>Nieuwe waarde</th>
+                <th>Nieuw gewicht</th>
                 <th>Verschil</th>
+                <th>Gekozen</th>
               </>
             )}
           </tr>
@@ -47,16 +46,18 @@ export default function WaardenTabel({
 
         <tbody>
           {doelstellingen.map((doelstelling, index) => {
-            // Bereken het verschil tussen de oude en nieuwe waarde.
             const verschil = toontNieuweWaarden
               ? nieuweWaarden[index] - beginWaarden[index]
-              : 0
+              : 0;
+
+            const gekozen =
+              gekozenDoelstellingen.includes(index);
 
             return (
-                
               <tr key={doelstelling}>
                 <td>{doelstelling}</td>
                 <td>{beginWaarden[index]}</td>
+
                 {toontNieuweWaarden && (
                   <>
                     <td>{nieuweWaarden[index]}</td>
@@ -64,34 +65,34 @@ export default function WaardenTabel({
                     <td
                       className={
                         verschil > 0
-                          ? 'positive-change'
+                          ? "positive-change"
                           : verschil < 0
-                            ? 'negative-change'
-                            : ''
+                            ? "negative-change"
+                            : ""
                       }
                     >
-                      {verschil > 0 ? '+' : ''}
+                      {verschil > 0 ? "+" : ""}
                       {verschil}
                     </td>
+
+                    <td>{gekozen ? "Ja" : "Nee"}</td>
                   </>
                 )}
               </tr>
-            )
+            );
           })}
         </tbody>
       </table>
 
-      {/* Toon het totaal van de beginwaarden. */}
       <p className="profile-total">
-        Totaal beginwaarden: {beginTotaal} / 100
+        Totaal startgewicht: {beginTotaal} / 100
       </p>
 
-      {/* Toon het totaal van de nieuwe waarden als deze beschikbaar zijn. */}
       {toontNieuweWaarden && (
         <p className="new-total">
-          Totaal nieuwe waarden: {nieuwTotaal} / 100
+          Totaal nieuw gewicht: {nieuwTotaal} / 100
         </p>
       )}
     </div>
-  )
+  );
 }
