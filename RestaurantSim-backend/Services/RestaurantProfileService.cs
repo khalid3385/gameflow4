@@ -77,30 +77,47 @@ public sealed class RestaurantProfileService
             gewichten[index] += BonusPerDoel;
         }
 
-        // Trek 21 punten af van de hoogste niet-gekozen doelstellingen.
+        // Verdeel de 21 aftrekpunten gelijkmatig over de niet-gekozen doelstellingen.
         var resterendePunten = TotaalTeVerdelen;
 
         while (resterendePunten > 0)
         {
-            var hoogsteIndex = Enumerable
-                .Range(0, AantalDoelstellingen)
-                .Where(index =>
-                    !gekozenDoelen.Contains(index) &&
-                    gewichten[index] > MinimumGewicht)
-                .OrderByDescending(index => gewichten[index])
-                .ThenBy(index => index)
-                .FirstOrDefault(-1);
+            bool puntAfgetrokken = false;
 
-            if (hoogsteIndex == -1)
+            // Loop op volgorde door alle doelstellingen.
+            for (int i = 0; i < AantalDoelstellingen; i++)
             {
-                throw new InvalidOperationException(
-                    "Er kunnen geen punten meer worden afgetrokken.");
+                // Sla gekozen doelstellingen over.
+                if (gekozenDoelen.Contains(i))
+                {
+                    continue;
+                }
+
+                // Sla doelstellingen over die het minimum al hebben bereikt.
+                if (gewichten[i] <= MinimumGewicht)
+                {
+                    continue;
+                }
+
+                // Trek één punt af.
+                gewichten[i]--;
+                resterendePunten--;
+                puntAfgetrokken = true;
+
+                // Stop zodra alle 21 punten zijn verdeeld.
+                if (resterendePunten == 0)
+                {
+                    break;
+                }
             }
 
-            gewichten[hoogsteIndex]--;
-            resterendePunten--;
+            // Controleer of er nog voldoende punten afgetrokken kunnen worden.
+            if (!puntAfgetrokken)
+            {
+                throw new InvalidOperationException(
+                    "Er kunnen niet genoeg punten worden afgetrokken.");
+            }
         }
-
         return new ProfielResultaat(
             profiel.Naam,
             Doelstellingen,
