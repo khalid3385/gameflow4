@@ -484,3 +484,4 @@ $RECYCLE.BIN/
 # Local RestaurantSim database and SQLite temporary files
 restaurantsim.db
 restaurantsim.db-*
+.env
