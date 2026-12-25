@@ -21,7 +21,8 @@ export type JoinedTeam = {
   profileNumber: number;
   joinCode: string;
   members: TeamMember[];
-  gameStarted: boolean;
+  gameStarted: boolean,
+  sessionId: number;
 };
 
 export default function JoinSession() {
