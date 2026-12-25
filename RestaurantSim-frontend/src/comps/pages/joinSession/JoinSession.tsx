@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Card2 } from "../../util/card/Card2";
 import { CardHeader } from "../../util/card/CardHeader";
-import { Navigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import JoinTeamForm from "./JoinTeamForm";
 import AddMemberForm from "./AddMemberForm";
 import Button from "../../util/Button";
@@ -13,7 +13,13 @@ import {
 } from "../../../api/teams";
 import { readTabValue, writeTabValue } from "../../util/tabStorage";
 
-const JOIN_CODE_KEY = "restauflow.joinCode";
+import {
+  forgetTeam,
+  JOIN_CODE_KEY,
+  JOINED_SESSION_KEY,
+} from "../../util/sessionStorage";
+
+import { useSessionStatus } from "../../util/useSessionStatus";
 
 export type JoinedTeam = {
   id: number;
@@ -21,33 +27,70 @@ export type JoinedTeam = {
   profileNumber: number;
   joinCode: string;
   members: TeamMember[];
-  gameStarted: boolean,
+  gameStarted: boolean;
   sessionId: number;
 };
 
 export default function JoinSession() {
+  const navigate = useNavigate();
+
   const [team, setTeam] = useState<JoinedTeam | null>(null);
+
   const members = team?.members ?? [];
+
   const [savedCode] = useState(() => readTabValue(JOIN_CODE_KEY));
+
   const [restoring, setRestoring] = useState(Boolean(savedCode));
+
   const [restoreError, setRestoreError] = useState("");
+
+  // Listen to live session updates.
+  const status = useSessionStatus(team?.sessionId, team?.joinCode);
 
   useEffect(() => {
     if (!savedCode) return;
+
     const controller = new AbortController();
 
     async function restore(code: string) {
       try {
         const response = await lookupTeam(code, controller.signal);
+
         if (controller.signal.aborted) return;
 
         if (response.status === 400 || response.status === 404) {
-          writeTabValue(JOIN_CODE_KEY, null);
+          forgetTeam();
+
+          void navigate("/", {
+            replace: true,
+          });
+
+          return;
         }
-        if (!response.ok) throw new Error("Could not restore the team.");
+
+        if (!response.ok) {
+          throw new Error("Could not restore the team.");
+        }
 
         const joined: JoinedTeam = await response.json();
-        if (!controller.signal.aborted) setTeam(joined);
+
+        if (controller.signal.aborted) return;
+
+        const savedId = readTabValue(JOINED_SESSION_KEY);
+
+        if (savedId && savedId !== String(joined.sessionId)) {
+          forgetTeam();
+
+          void navigate("/", {
+            replace: true,
+          });
+
+          return;
+        }
+
+        writeTabValue(JOINED_SESSION_KEY, String(joined.sessionId));
+
+        setTeam(joined);
       } catch {
         if (!controller.signal.aborted) {
           setRestoreError(
@@ -55,46 +98,27 @@ export default function JoinSession() {
           );
         }
       } finally {
-        if (!controller.signal.aborted) setRestoring(false);
+        if (!controller.signal.aborted) {
+          setRestoring(false);
+        }
       }
     }
 
     void restore(savedCode);
+
     return () => controller.abort();
-  }, [savedCode]);
-
-  const joinedCode = team?.joinCode;
-  const gameStarted = team?.gameStarted;
-
-  // Check every 3 seconds whether the host has started the game.
-  useEffect(() => {
-    if (!joinedCode || gameStarted) return;
-
-    const code = joinedCode;
-    const interval = setInterval(async () => {
-      try {
-        const response = await lookupTeam(code);
-        if (!response.ok) return;
-
-        const fresh: JoinedTeam = await response.json();
-        if (fresh.gameStarted) {
-          setTeam((current) =>
-            current ? { ...current, gameStarted: true } : current,
-          );
-        }
-      } catch {
-        // Ignore: the next check tries again.
-      }
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, [joinedCode, gameStarted]);
+  }, [savedCode, navigate]);
 
   function rememberTeam(joined: JoinedTeam) {
     writeTabValue(JOIN_CODE_KEY, joined.joinCode);
+
+    writeTabValue(JOINED_SESSION_KEY, String(joined.sessionId));
+
     setTeam(joined);
     setRestoreError("");
   }
+
+  // Existing updateMembers() continues here.
 
   function updateMembers(
     teamId: number,
@@ -122,8 +146,8 @@ export default function JoinSession() {
 
   if (restoring) return <p role="status">Restoring your team...</p>;
 
-   if (team?.gameStarted) {
-    return <Navigate to="/preview/profielen" replace />;
+  if (team && status === "running") {
+    return <Navigate to={`/session/${team.sessionId}/profielen`} replace />;
   }
 
   return !team ? (
@@ -178,7 +202,10 @@ export default function JoinSession() {
   );
 }
 
-const MemberRow = ({ name, handleDeleteMember }: {
+const MemberRow = ({
+  name,
+  handleDeleteMember,
+}: {
   name: string;
   handleDeleteMember: () => Promise<void>;
 }) => {
@@ -192,7 +219,9 @@ const MemberRow = ({ name, handleDeleteMember }: {
     try {
       await handleDeleteMember();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not remove the member.");
+      setError(
+        cause instanceof Error ? cause.message : "Could not remove the member.",
+      );
     } finally {
       setPending(false);
     }
@@ -202,7 +231,11 @@ const MemberRow = ({ name, handleDeleteMember }: {
     <div className="flex items-center justify-between border border-context-border bg-white p-3 rounded-xl">
       {name}
       {error && <span role="alert">{error}</span>}
-      <Button onClick={remove} disabled={pending} className="bg-red-500 text-white">
+      <Button
+        onClick={remove}
+        disabled={pending}
+        className="bg-red-500 text-white"
+      >
         Delete
       </Button>
     </div>
