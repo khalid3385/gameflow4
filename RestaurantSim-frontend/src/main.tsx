@@ -69,13 +69,14 @@ const router = createBrowserRouter([
         element: <SessionLayout />,
         children: [
           {
+            path: "profielen",
+            element: <RestaurantProfielen />,
+          },
+          {
             path: "roles",
             element: (
               <div className="m-10 w-full">
-                <TeamRolesPage
-                  teamName="Team"
-                  memberCount={null}
-                />
+                <TeamRolesPage teamName="Team" memberCount={null} />
               </div>
             ),
           },
@@ -86,7 +87,6 @@ const router = createBrowserRouter([
     ],
   },
 ]);
-
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
