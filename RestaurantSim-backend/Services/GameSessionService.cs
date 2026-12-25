@@ -42,6 +42,31 @@ public class GameSessionService
         }
     }
 
+    private async Task NotifyStatusAsync(
+    GameSession session,
+    string status)
+    {
+        try
+        {
+            await _hub.Clients
+                .Group(SessionMembersHub.SessionGroup(session.Id))
+                .SendAsync(
+                    "SessionStatusChanged",
+                    session.Id,
+                    status);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Could not notify players in session {SessionId}",
+                session.Id);
+        }
+
+        // Refresh other connected host tabs.
+        await NotifyHostAsync(session);
+    }
+
     public async Task<GameSession> CreateAsync(
         string creatorId,
         CreateSessionRequest request,
@@ -294,6 +319,8 @@ public class GameSessionService
         session.StartedAtUtc = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        await NotifyStatusAsync(session, "running");
 
         return session;
     }
