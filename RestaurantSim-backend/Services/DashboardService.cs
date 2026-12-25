@@ -51,6 +51,15 @@ public class DashboardService
         int? teamId = null,
         bool finalResults = false)
     {
+
+
+        // Controleer of de sessie definitief is afgerond.
+var sessionFinished = await _db.GameSessions.AnyAsync(
+    s => s.Id == gameSessionId
+      && s.StartedAtUtc != null
+      && s.FinishedAtUtc != null
+);
+
         // Haal alle rondes van de sessie op.
         var rounds = await _db.Rondes
             .Where(r => r.GameSessionId == gameSessionId)
@@ -68,8 +77,9 @@ public class DashboardService
 
         // Controleer of alle rondes zijn afgerond.
         var competitionFinished =
-            rounds.Count > 0 &&
-            rounds.All(r => r.RondeStatus == "Afgerond");
+    sessionFinished &&
+    rounds.Count > 0 &&
+    rounds.All(r => r.RondeStatus == "Afgerond");
 
         // Alleen de host of afgeronde eindresultaten
         // mogen alle teams vergelijken.
@@ -191,16 +201,17 @@ public class DashboardService
             ))
             .ToListAsync();
 
-        return new DashboardResponseDto(
-            gameSessionId,
-            teams,
-            rounds,
-            kpis,
-            goals,
-            decisions,
-            events,
-            feedback,
-            profielWaarden
-        );
+       return new DashboardResponseDto(
+    gameSessionId,
+    teams,
+    rounds,
+    kpis,
+    goals,
+    decisions,
+    events,
+    feedback,
+    profielWaarden,
+    competitionFinished
+);
     }
 }

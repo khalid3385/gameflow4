@@ -73,5 +73,6 @@ public record DashboardResponseDto(
     List<DashboardDecisionDto> Decisions,
     List<DashboardEventDto> Events,
     List<DashboardFeedbackDto> Feedback,
-    List<DashboardProfielWaardeDto> ProfielWaarden
+    List<DashboardProfielWaardeDto> ProfielWaarden,
+    bool CompetitionFinished
 );
