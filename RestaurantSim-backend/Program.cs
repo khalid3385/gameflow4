@@ -59,7 +59,6 @@ app.MapHub<SessionMembersHub>(
     options =>
     {
         options.CloseOnAuthenticationExpiration = true;
-    })
-    .RequireAuthorization();
+    });
 
 app.Run();
