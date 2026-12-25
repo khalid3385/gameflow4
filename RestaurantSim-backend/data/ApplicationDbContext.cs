@@ -25,6 +25,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<Goal> Goals => Set<Goal>();
+    public DbSet<TeamProfielWaarde> TeamProfielWaarden =>
+    Set<TeamProfielWaarde>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -243,5 +245,25 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
                 k.KPI_Naam
             }).IsUnique();
         });
+
+        builder.Entity<TeamProfielWaarde>(profielWaarde =>
+{
+    profielWaarde.Property(p => p.KpiNaam)
+        .IsRequired()
+        .HasMaxLength(80);
+
+    profielWaarde.HasOne<Team>()
+        .WithMany()
+        .HasForeignKey(p => p.TeamId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    profielWaarde.HasIndex(p => new
+    {
+        p.TeamId,
+        p.KpiNaam
+    }).IsUnique();
+});
+
+
     }
 }

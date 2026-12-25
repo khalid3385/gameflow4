@@ -36,3 +36,59 @@ export async function deleteTeamMember(joinCode: string, memberId: number) {
   const response = await sendTeamRequest(`/teams/members/${memberId}`, "DELETE", { joinCode });
   if (response.status !== 404) await requireSuccess(response);
 }
+
+export type SavedProfielWaarde = {
+  id: number;
+  teamId: number;
+  kpiNaam: string;
+  beginwaarde: number;
+  isGekozen: boolean;
+};
+
+export async function saveProfielWaarden(
+  joinCode: string,
+  gekozenDoelstellingen: number[]
+): Promise<SavedProfielWaarde[]> {
+  const response = await fetch("/teams/profielwaarden", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      joinCode,
+      gekozenDoelstellingen,
+    }),
+  });
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+
+    throw new Error(
+      body?.error ?? "De profielwaarden konden niet worden opgeslagen."
+    );
+  }
+
+  return response.json();
+}
+
+export async function getSavedProfielWaarden(
+  joinCode: string,
+  signal?: AbortSignal
+): Promise<SavedProfielWaarde[]> {
+  const response = await fetch("/teams/profielwaarden/ophalen", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ joinCode }),
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      "De opgeslagen profielwaarden konden niet worden opgehaald."
+    );
+  }
+
+  return response.json();
+}
