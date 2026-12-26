@@ -34,6 +34,7 @@ builder.Services.AddScoped<GameSessionService>();
 builder.Services.AddScoped<RestaurantProfileService>();
 builder.Services.AddScoped<TeamKpiObjectiveService>();
 builder.Services.AddScoped<RestaurantKpiThresholdService>();
+builder.Services.AddScoped<RestaurantKpiCalculationService>();
 builder.Services.AddSignalR();
 
 var app = builder.Build();
