@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using RestaurantSim.Models;
+using RestaurantSim.Models.restaurant;
 
 namespace RestaurantSim.Data;
 
@@ -23,6 +24,7 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<SessionParticipant> SessionParticipants =>
         Set<SessionParticipant>();
     public DbSet<Team> Teams => Set<Team>();
+    public DbSet<Restaurant> Restaurants => Set<Restaurant>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<Goal> Goals => Set<Goal>();
 
@@ -132,6 +134,64 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
                 .WithMany(t => t.Goals)
                 .HasForeignKey(g => g.TeamId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+        
+        builder.Entity<Restaurant>(restaurant =>
+        {
+            restaurant.HasKey(r => r.Id);
+
+            restaurant.Property(r => r.Naam)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            restaurant.Property(r => r.Kas)
+                .HasPrecision(18, 2);
+
+            // 1-to-1 link naar Team
+            restaurant.HasOne(r => r.Team)
+                .WithOne(t => t.Restaurant)
+                .HasForeignKey<Restaurant>(r => r.TeamId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            restaurant.HasIndex(r => r.TeamId)
+                .IsUnique();
+
+            // Owned types 
+            restaurant.OwnsOne(r => r.Keuken, k =>
+            {
+                k.Property(x => x.IngredientenHoeveelheid).HasPrecision(18, 2);
+            });
+
+            restaurant.OwnsOne(r => r.Vloer);
+
+            restaurant.OwnsOne(r => r.Sales, s =>
+            {
+                s.Property(x => x.Advertenties).HasPrecision(18, 2);
+                s.Property(x => x.Events).HasPrecision(18, 2);
+                s.Property(x => x.SalesStaffSalaris).HasPrecision(18, 2);
+                s.Property(x => x.GemiddeldePrijs).HasPrecision(18, 2);
+            });
+
+            restaurant.OwnsOne(r => r.Hr, h =>
+            {
+                h.Property(x => x.Trainingsbudget).HasPrecision(18, 2);
+                h.Property(x => x.Personeelsvoorzieningen).HasPrecision(18, 2);
+                h.Property(x => x.PersoneelZorg).HasPrecision(18, 2);
+            });
+
+            restaurant.OwnsOne(r => r.Financien, f =>
+            {
+                f.Property(x => x.LeningAanvragen).HasPrecision(18, 2);
+                f.Property(x => x.Aflossen).HasPrecision(18, 2);
+                f.Property(x => x.Investeren).HasPrecision(18, 2);
+            });
+
+            restaurant.OwnsOne(r => r.Statistieken, st =>
+            {
+                st.Property(x => x.TotaleKosten).HasPrecision(18, 2);
+                st.Property(x => x.TotaleInkomsten).HasPrecision(18, 2);
+                st.Property(x => x.SalarisKosten).HasPrecision(18, 2);
+            });
         });
 
         builder.Entity<Ronde>(ronde =>

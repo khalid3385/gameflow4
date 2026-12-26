@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RestaurantSim.Data;
 using RestaurantSim.Endpoints;
+using RestaurantSim.EndPoints;
 using RestaurantSim.Hubs;
 using RestaurantSim.Services;
 
@@ -52,7 +53,7 @@ app.UseAuthorization();
 
 app.MapAuthEndpoints();
 app.MapSessionEndpoints();
-app.MapTeamEndpoints();
+RestaurantEndpoints.MapTeamEndpoints(app);
 
 app.MapHub<SessionMembersHub>(
     "/hubs/session-members",
