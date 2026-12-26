@@ -295,6 +295,35 @@ public class GameSessionService
         return session;
     }
 
+    public async Task<GameSession?> StartRoundAsync(
+        int sessionId,
+        string creatorId,
+        CancellationToken cancellationToken = default)
+    {
+        var session = await _db.GameSessions
+            .SingleOrDefaultAsync(
+                session => session.Id == sessionId
+                    && session.CreatorId == creatorId,
+                cancellationToken);
+
+        if (session is null)
+        {
+            return null;
+        }
+
+        if (session.StartedAtUtc is null)
+        {
+            throw new ArgumentException(
+                "The simulation must be started before a round can start.");
+        }
+
+        session.CurrentRound++;
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return session;
+    }
+
     public async Task<List<Goal>?> GetGoalsAsync(
         string joinCode,
         CancellationToken cancellationToken = default)

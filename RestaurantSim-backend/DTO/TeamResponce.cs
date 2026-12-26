@@ -6,7 +6,8 @@ public record JoinedTeamResponse(
     string joinCode,
     int ProfileNumber,
     List<TeamMemberResponse> Members,
-    bool GameStarted);
+    bool GameStarted,
+    int CurrentRound);
     
  public record SessionTeamResponse(
      int Id,

@@ -14,6 +14,7 @@ import TeamRolesPage from "./comps/pages/TeamRolesPage";
 import CreateSession from "./comps/pages/createSession/CreateSession.tsx";
 import { AppRoute } from "./comps/root/AppRoute.tsx";
 import SessionLayout from "./comps/root/SessionLayout.tsx";
+import GamePage from "./comps/pages/game/GamePage.tsx";
 import RestaurantProfielen from "./Components/RestaurantProfielen/RestaurantProfielen.tsx";
 
 const router = createBrowserRouter([
@@ -33,6 +34,7 @@ const router = createBrowserRouter([
         ),
       },
       { path: "preview/profielen", element: <RestaurantProfielen /> },
+      { path: "game", element: <GamePage /> },
 
       // Alleen voor uitgelogde gebruikers (stuurt al ingelogde gebruikers weg naar "/")
       {

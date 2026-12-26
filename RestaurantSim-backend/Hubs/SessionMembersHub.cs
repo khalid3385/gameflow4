@@ -33,6 +33,7 @@ public sealed class SessionMembersHub(ApplicationDbContext db) : Hub
             session.Id,
             session.CreatedAtUtc,
             session.StartedAtUtc,
+            session.CurrentRound,
             session.Teams.OrderBy(team => team.Id).Select(team =>
                 new CreatedTeamResponse(
                     team.Id,

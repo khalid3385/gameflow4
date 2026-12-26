@@ -4,6 +4,7 @@ public record CreateSessionResponse(
     int Id,
     DateTime CreatedAtUtc,
     DateTime? StartedAtUtc,
+    int CurrentRound,
     List<CreatedTeamResponse> Teams);
  
 public record CreatedTeamResponse(

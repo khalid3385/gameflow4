@@ -11,9 +11,7 @@ import {
   lookupTeam,
   type TeamMember,
 } from "../../../api/teams";
-import { readTabValue, writeTabValue } from "../../util/tabStorage";
-
-const JOIN_CODE_KEY = "restauflow.joinCode";
+import { JOIN_CODE_KEY, readTabValue, writeTabValue } from "../../util/tabStorage";
 
 export type JoinedTeam = {
   id: number;
@@ -118,8 +116,8 @@ export default function JoinSession() {
 
   if (restoring) return <p role="status">Restoring your team...</p>;
 
-   if (team?.gameStarted) {
-    return <Navigate to="/preview/profielen" replace />;
+  if (team?.gameStarted) {
+    return <Navigate to="/game" replace />;
   }
 
   return !team ? (

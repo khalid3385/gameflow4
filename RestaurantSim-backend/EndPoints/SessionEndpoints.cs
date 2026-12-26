@@ -35,6 +35,7 @@ public static class SessionEndpoints
                     session.Id,
                     session.CreatedAtUtc,
                     session.StartedAtUtc,
+                    session.CurrentRound,
                     session.Teams
                         .Select(team => new CreatedTeamResponse(
                             team.Id,
@@ -125,6 +126,50 @@ public static class SessionEndpoints
                 return Results.Ok(new
                 {
                     startedAtUtc = session.StartedAtUtc
+                });
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.BadRequest(new
+                {
+                    error = exception.Message
+                });
+            }
+        })
+        .RequireAuthorization();
+
+        endpoints.MapPost("/sessions/{sessionId:int}/rounds/start", async (
+            int sessionId,
+            ClaimsPrincipal user,
+            GameSessionService service,
+            CancellationToken cancellationToken) =>
+        {
+            var creatorId =
+                user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (creatorId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            try
+            {
+                var session = await service.StartRoundAsync(
+                    sessionId,
+                    creatorId,
+                    cancellationToken);
+
+                if (session is null)
+                {
+                    return Results.NotFound(new
+                    {
+                        error = "The session was not found."
+                    });
+                }
+
+                return Results.Ok(new
+                {
+                    currentRound = session.CurrentRound
                 });
             }
             catch (ArgumentException exception)

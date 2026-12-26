@@ -12,5 +12,8 @@ public class GameSession
 
     public DateTime? StartedAtUtc { get; set; }
 
+    // 0 = er is nog geen ronde gestart. Elke gestarte ronde telt dit met 1 op.
+    public int CurrentRound { get; set; }
+
     public List<Team> Teams { get; set; } = [];
 }

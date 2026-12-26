@@ -22,6 +22,7 @@ type CreatedSession = {
   id: number;
   createdAtUtc: string;
   startedAtUtc: string | null;
+  currentRound: number;
   teams: CreatedTeam[];
 };
 
@@ -40,6 +41,7 @@ const CreateSession = () => {
   const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [isStartingRound, setIsStartingRound] = useState(false);
 
   const [sessionId, setSessionId] = useState(readSessionId);
   const [liveError, setLiveError] = useState("");
@@ -186,6 +188,41 @@ const CreateSession = () => {
     }
   }
 
+  async function startRound() {
+    if (!session) return;
+
+    setCreateError(null);
+    setIsStartingRound(true);
+
+    try {
+      const response = await fetch(`/sessions/${session.id}/rounds/start`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (response.status === 401) {
+        setCreateError("Please log in to start the round.");
+        return;
+      }
+
+      if (!response.ok) {
+        const problem: { error?: string } | null = await response
+          .json()
+          .catch(() => null);
+
+        setCreateError(problem?.error ?? "Could not start the round.");
+        return;
+      }
+
+      const result: { currentRound: number } = await response.json();
+      setSession({ ...session, currentRound: result.currentRound });
+    } catch {
+      setCreateError("Could not start the round. Please try again.");
+    } finally {
+      setIsStartingRound(false);
+    }
+  }
+
   function addTeam(_teamName: string, _profileNumber: number) {
     const cleanedName = _teamName.trim();
 
@@ -301,6 +338,27 @@ const CreateSession = () => {
                 : "Create Session & Generate Codes"
             }
           />
+
+          {session && hasStarted && (
+            <>
+              {session.currentRound > 0 && (
+                <p role="status">
+                  Round {session.currentRound} is live. Players see it on their
+                  screen.
+                </p>
+              )}
+              <SubmitButton
+                onClick={startRound}
+                className="mt-2! py-3"
+                disabled={isStartingRound}
+                text={
+                  isStartingRound
+                    ? "Starting..."
+                    : `Start Round ${session.currentRound + 1}`
+                }
+              />
+            </>
+          )}
 
           {liveError && <p role="status">{liveError}</p>}
 

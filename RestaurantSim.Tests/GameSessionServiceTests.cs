@@ -27,6 +27,7 @@ public class GameSessionServiceTests
         Assert.Equal("host-1", session.CreatorId);
         Assert.InRange(session.CreatedAtUtc, before, DateTime.UtcNow);
         Assert.Null(session.StartedAtUtc);
+        Assert.Equal(0, session.CurrentRound);
 
         using var db = database.CreateContext();
         var saved = Assert.Single(db.GameSessions.Where(s => s.Id == session.Id));
@@ -487,6 +488,94 @@ public class GameSessionServiceTests
         var ex = await Assert.ThrowsAsync<ArgumentException>(
             () => service.StartSessionAsync(session.Id, "host-1"));
         Assert.Equal("The session has already been started.", ex.Message);
+    }
+
+    // ---------- StartRoundAsync ----------
+
+    [Fact]
+    public async Task StartRoundAsync_StartedSession_SetsCurrentRoundToOne()
+    {
+        // Arrange
+        var database = new TestDatabase();
+        var session = await database.SeedSessionAsync("host-1", "111111");
+        await database.CreateService().StartSessionAsync(session.Id, "host-1");
+        var service = database.CreateService();
+
+        // Act
+        var result = await service.StartRoundAsync(session.Id, "host-1");
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(1, result.CurrentRound);
+
+        using var db = database.CreateContext();
+        Assert.Equal(1, db.GameSessions.Single().CurrentRound);
+    }
+
+    [Fact]
+    public async Task StartRoundAsync_CalledTwice_SetsCurrentRoundToTwo()
+    {
+        // Arrange
+        var database = new TestDatabase();
+        var session = await database.SeedSessionAsync("host-1", "111111");
+        await database.CreateService().StartSessionAsync(session.Id, "host-1");
+        await database.CreateService().StartRoundAsync(session.Id, "host-1");
+        var service = database.CreateService();
+
+        // Act
+        var result = await service.StartRoundAsync(session.Id, "host-1");
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(2, result.CurrentRound);
+    }
+
+    [Fact]
+    public async Task StartRoundAsync_SimulationNotStarted_ThrowsArgumentException()
+    {
+        // Arrange
+        var database = new TestDatabase();
+        var session = await database.SeedSessionAsync("host-1", "111111");
+        var service = database.CreateService();
+
+        // Act + Assert
+        var ex = await Assert.ThrowsAsync<ArgumentException>(
+            () => service.StartRoundAsync(session.Id, "host-1"));
+        Assert.Equal("The simulation must be started before a round can start.", ex.Message);
+
+        using var db = database.CreateContext();
+        Assert.Equal(0, db.GameSessions.Single().CurrentRound);
+    }
+
+    [Fact]
+    public async Task StartRoundAsync_OtherUser_ReturnsNullAndKeepsRoundAtZero()
+    {
+        // Arrange
+        var database = new TestDatabase();
+        var session = await database.SeedSessionAsync("host-1", "111111");
+        await database.CreateService().StartSessionAsync(session.Id, "host-1");
+        var service = database.CreateService();
+
+        // Act
+        var result = await service.StartRoundAsync(session.Id, "someone-else");
+
+        // Assert
+        Assert.Null(result);
+        using var db = database.CreateContext();
+        Assert.Equal(0, db.GameSessions.Single().CurrentRound);
+    }
+
+    [Fact]
+    public async Task StartRoundAsync_UnknownSession_ReturnsNull()
+    {
+        // Arrange
+        var service = new TestDatabase().CreateService();
+
+        // Act
+        var result = await service.StartRoundAsync(12345, "host-1");
+
+        // Assert
+        Assert.Null(result);
     }
 
     // ---------- GetGoalsAsync ----------

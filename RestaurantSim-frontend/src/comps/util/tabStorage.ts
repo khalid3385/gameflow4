@@ -14,3 +14,5 @@ export function writeTabValue(key: string, value: string | null) {
     // The page can still work when browser storage is unavailable.
   }
 }
+
+export const JOIN_CODE_KEY = "restauflow.joinCode";

@@ -233,6 +233,9 @@ namespace RestaurantSim.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("CurrentRound")
+                        .HasColumnType("integer");
+
                     b.Property<string>("JoinCode")
                         .IsRequired()
                         .HasColumnType("text");
