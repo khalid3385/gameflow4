@@ -6,7 +6,6 @@ import { useLocation, useNavigate } from "react-router";
 import { Card2, CardBody } from "../util/card/Card2";
 import { CardHeader } from "../util/card/CardHeader";
 
-// @ts-ignore AuthContext is a JavaScript module without a declaration file.
 import { useAuth } from "../../auth/AuthContext";
 type FormFields = {
   password: string;

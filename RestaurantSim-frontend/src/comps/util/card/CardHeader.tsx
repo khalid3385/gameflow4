@@ -42,9 +42,7 @@ export const CardHeader = ({
 
   return (
     <div className={`${alignClass} ${className}`}>
-      <h2 className={`mb-1 ${currentSize.title} ${titleClassName}`}>
-        {title}
-      </h2>
+      <h2 className={`mb-1 ${currentSize.title} ${titleClassName}`}>{title}</h2>
       {description && (
         <p className={`${currentSize.description} ${descriptionClassName}`}>
           {description}

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RestaurantSim-backend/RestaurantSim.csproj" />
+  <Project Path="RestaurantSim.Tests/RestaurantSim.Tests.csproj" />
+</Solution>

@@ -2,10 +2,15 @@ type Card = {
   width?: string;
   height?: string;
   children: React.ReactNode;
-  className?: string
+  className?: string;
 };
 
-const Card = ({ children = null, width = "", height = "", className }: Card) => {
+const Card = ({
+  children = null,
+  width = "",
+  height = "",
+  className,
+}: Card) => {
   return (
     <div
       className={`
@@ -24,13 +29,12 @@ export const CardHeader = ({
   title,
   description,
   marginBottom,
-  className
+  className,
 }: {
   title: string;
   description?: string;
   marginBottom?: string;
-  className?: string
-
+  className?: string;
 }) => {
   return (
     <div
@@ -40,9 +44,7 @@ export const CardHeader = ({
       className={"text-center " + className}
     >
       <h2 className="text-xl mb-1 font-medium">{title}</h2>
-      <p className="opacity-70">
-        {description}
-      </p>
+      <p className="opacity-70">{description}</p>
     </div>
   );
 };

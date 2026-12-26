@@ -5,7 +5,7 @@ import RootLayout from "./comps/root/RootLayout.tsx";
 import JoinSession from "./comps/pages/joinSession/JoinSession.tsx";
 import { createBrowserRouter, RouterProvider } from "react-router";
 
-import { AuthProvider } from "./auth/AuthContext.jsx";
+import { AuthProvider } from "./auth/AuthContext.js";
 import Login from "./comps/pages/Login.tsx";
 import SignUp from "./comps/pages/SignUp.tsx";
 import Home from "./comps/pages/Home.tsx";

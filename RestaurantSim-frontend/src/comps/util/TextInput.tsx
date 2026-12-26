@@ -1,20 +1,18 @@
 import { useState } from "react";
+import type { InputHTMLAttributes } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 
-type FormCard = {
+type FormCard = InputHTMLAttributes<HTMLInputElement> & {
   labelContent: string;
-  errorContent: string;
+  errorContent?: string;
   className?: string;
-  type?: string;
-  min?: number;
-  max?: number;
   containerClassName?: string;
   registration?: Partial<UseFormRegisterReturn>; // react hook form registration
 };
 
 const Input = ({
   labelContent,
-  errorContent,
+  errorContent = "",
   type = "text",
   className,
   containerClassName,
@@ -27,12 +25,10 @@ const Input = ({
     ` h-13 border border-1 border-context-border  peer autofill:shadow-[inset_0_0_0px_1000px_#ffff] bg-white!  px-3
     ${errorContent && "border-red-400! "} rounded-xl py-2 `;
 
-
-
   // react hook form properties
   const rhfRef = registration?.ref;
   const rhfOnChange = registration?.onChange;
-  const rhfName = registration?.name
+  const rhfName = registration?.name;
 
   return (
     <div className={"flex flex-col relative group mt-2 " + containerClassName}>
@@ -45,7 +41,8 @@ const Input = ({
         type={type}
         onChange={(e) => {
           setValue(e.target.value);
-          rhfOnChange?.(e); // Notify RHF of value updates
+          rhfOnChange?.(e);
+          rest.onChange?.(e);
         }}
         placeholder=" "
         className={final_class}
@@ -83,7 +80,7 @@ export const ErrorMessage = ({ errorContent }: { errorContent: string }) => {
 export default Input;
 
 // old
-// type FormCard = {
+// type FormCard = InputHTMLAttributes<HTMLInputElement> & {
 //   labelContent: string;
 //   errorContent: string;
 //   className?: string;

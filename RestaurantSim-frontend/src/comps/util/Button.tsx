@@ -1,4 +1,8 @@
-const Button = ({ children, shadow = "shadow-sm", ...props }) => {
+import type { ButtonHTMLAttributes } from "react";
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
+
+const Button = ({ children, ...props }: ButtonProps) => {
   const final_class =
     (props?.className || " ") +
     ` not-disabled:cursor-pointer  transition-all  duration-100 px-4 py-1.5 rounded-xl `;

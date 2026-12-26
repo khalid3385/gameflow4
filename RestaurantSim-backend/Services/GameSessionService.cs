@@ -1,4 +1,4 @@
-using Npgsql;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RestaurantSim.Data;
 using RestaurantSim.Models;
@@ -142,9 +142,12 @@ public class GameSessionService
                 return session;
             }
             catch (DbUpdateException exception) when (
-                exception.InnerException is PostgresException
-                { SqlState: PostgresErrorCodes.UniqueViolation })
+                exception.InnerException is SqlException
+                {
+                    Number: 2601 or 2627
+                })
             {
+                // A generated join code already exists. Retry with new codes.
                 _db.ChangeTracker.Clear();
             }
         }

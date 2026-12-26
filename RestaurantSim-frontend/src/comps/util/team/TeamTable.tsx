@@ -1,39 +1,34 @@
 
-import { BellDot, Folder } from "lucide-react";
 import type { TeamInput } from "../../pages/createSession/CreateTeamForm";
 
-const TeamTable = ({ teams, session }) => {
+const TeamTable = ({ teams, session }: { teams: TeamInput[]; session?: boolean }) => {
   return (
     <section>
       <table className="  table table-fixed w-full relative">
         <thead className=" text-muted-text sticky top-0  w-full z-10 bg-surface">
           <tr className="font-norma w-full">
-            <WorkspaceTableHeader title={"Name"} icon={Folder} width={"30%"} />
+            <WorkspaceTableHeader title={"Name"} width={"30%"} />
 
             {session ? (
               <>
                 <WorkspaceTableHeader
                   title={"Profile"}
-                  icon={BellDot}
                   width={"20%"}
                 />
                 <WorkspaceTableHeader
                   title={"Join Code"}
-                  icon={BellDot}
                   width={"20%"}
                 />
               </>
             ) : (
               <WorkspaceTableHeader
                 title={"Profile"}
-                icon={BellDot}
                 width={"30%"}
               />
             )}
 
             <WorkspaceTableHeader
               title={"Actions"}
-              icon={BellDot}
               width={"15%"}
             />
 
@@ -49,7 +44,7 @@ const TeamTable = ({ teams, session }) => {
 
         <tbody>
           {teams.length > 0 ? (
-            teams.map((f) => <TeamRow {...f} />)
+            teams.map((f) => <TeamRow key={`${f.profileNumber}-${f.name}`} {...f} />)
           ) : (
             <tr>
               <td className=" h-full p-8  w-full text-center opacity-50" rowSpan={4} colSpan={3}>
@@ -63,7 +58,7 @@ const TeamTable = ({ teams, session }) => {
   );
 };
 
-const WorkspaceTableHeader = ({ title, icon, width }) => {
+const WorkspaceTableHeader = ({ title, width }: { title: string; width: string }) => {
   return (
     <th
       style={{ width: width }}
