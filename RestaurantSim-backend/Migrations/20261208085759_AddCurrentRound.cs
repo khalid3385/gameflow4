@@ -13,7 +13,7 @@ namespace RestaurantSim.Migrations
             migrationBuilder.AddColumn<int>(
                 name: "CurrentRound",
                 table: "GameSessions",
-                type: "integer",
+                type: "int",
                 nullable: false,
                 defaultValue: 0);
         }

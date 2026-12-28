@@ -325,7 +325,7 @@ namespace RestaurantSim.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<int>("CurrentRound")
-                        .HasColumnType("integer");
+                        .HasColumnType("int");
 
                     b.Property<string>("JoinCode")
                         .IsRequired()
