@@ -48,7 +48,7 @@ function readChosenGoals(joinCode: string): number[] {
 
 export default function GamePage() {
   const [team, setTeam] = useState<GameTeam | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(readTabValue(JOIN_CODE_KEY)));
   const [error, setError] = useState("");
   const [step, setStep] = useState<Step>("welcome");
   const [chosen, setChosen] = useState<number[]>([]);
@@ -56,10 +56,7 @@ export default function GamePage() {
 
   useEffect(() => {
     const code = readTabValue(JOIN_CODE_KEY);
-    if (!code) {
-      setLoading(false);
-      return;
-    }
+    if (!code) return;
 
     const controller = new AbortController();
     (async () => {
@@ -196,6 +193,16 @@ export default function GamePage() {
     <div className="flex flex-1 flex-col gap-5 m-10 max-w-4xl mx-auto w-full">
       <Stepper currentIndex={stepIndex} />
 
+      {team.currentRound > 0 && !confirmed && (
+        <p
+          role="status"
+          className="rounded-xl border border-primary bg-primary/10 p-3 text-sm"
+        >
+          Round {team.currentRound} has started. Confirm your goals to take
+          part.
+        </p>
+      )}
+
       {step === "welcome" && (
         <Screen
           title={`Welcome, ${team.name}!`}
@@ -292,8 +299,8 @@ export default function GamePage() {
 
       {step === "waiting" && (
         <Screen
-          title="Round 1"
-          description="Your goals are locked in. Wait for the host to open the first round."
+          title={`Round ${team.currentRound + 1}`}
+          description="Your goals are locked in. Wait for the host to open the next round."
           action={
             <Back onClick={() => setStep("goals")} label="Review your goals" />
           }
@@ -304,14 +311,16 @@ export default function GamePage() {
               label="Your goals"
               value={chosen.map((i) => doelstellingen[i]).join(", ")}
             />
-            <Fact label="Leaderboard" value="Available after round 1" />
+            <Fact label="Leaderboard" value="Available after the first round" />
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-context-border bg-white p-4">
             <span
               className="size-3 animate-pulse rounded-full bg-primary"
               aria-hidden
             />
-            <span role="status">Waiting for round 1 to start...</span>
+            <span role="status">
+              Waiting for round {team.currentRound + 1} to start...
+            </span>
           </div>
         </Screen>
       )}
