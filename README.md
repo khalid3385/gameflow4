@@ -85,3 +85,20 @@ The Vite dev server proxies `/auth`, `/sessions`, `/teams` and `/hubs` (WebSocke
 - `main` is the stable branch, `dev` is the integration branch, features are built on their own branch.
 - Changes go into `dev` through a pull request, with 2 approvals.
 - Never commit secrets (passwords, connection strings, `.env` files).
+
+
+## Temporary restaurant calculation preview
+
+A temporary calculation service and a development-only
+round simulation have been implemented for issue #44.
+
+The preview supports two test teams, four rounds,
+backend calculations and local round history.
+
+The formulas, teams and round processing are temporary.
+No official game results are stored in the database
+through this preview.
+
+Setup instructions, test cases and replacement locations:
+
+[Overdracht tijdelijke formules en rondeproef](Docs/restaurant-formules-preview.md)

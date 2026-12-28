@@ -1,3 +1,4 @@
+import RestaurantFormulesPreview from "./comps/pages/preview/RestaurantFormulesPreview.tsx";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
@@ -33,7 +34,16 @@ const router = createBrowserRouter([
         ),
       },
       { path: "preview/profielen", element: <RestaurantProfielen /> },
-
+      // TEMPORARY: Development-only preview route.
+...(import.meta.env.DEV
+  ? [
+      {
+        path: "preview/restaurant-formules",
+        element: <RestaurantFormulesPreview />,
+      },
+    ]
+  : []),
+  //.................
       // Alleen voor uitgelogde gebruikers (stuurt al ingelogde gebruikers weg naar "/")
       {
         element: <AppRoute protectedRoute={false} />,

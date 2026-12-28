@@ -32,6 +32,13 @@ builder.Services
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.AddScoped<GameSessionService>();
+
+// TEMPORARY: Used by the development preview.
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddScoped<RestaurantBerekeningService>();
+}
+
 builder.Services.AddSignalR();
 
 var app = builder.Build();
@@ -41,6 +48,10 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseSwagger();
     app.UseSwaggerUI();
+
+ // TEMPORARY: Development-only calculation endpoint.
+    app.MapRestaurantPreviewEndpoints();
+//.................
 }
 else
 {

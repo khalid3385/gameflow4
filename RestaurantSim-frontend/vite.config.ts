@@ -23,6 +23,13 @@ export default defineConfig({
         changeOrigin: true,
         ws:true,
       },
+
+      // TEMPORARY: Calculation preview proxy.
+'/api/preview': {
+  target: 'http://localhost:5176',
+  changeOrigin: true,
+},
+//.................
     },
   },
 })
