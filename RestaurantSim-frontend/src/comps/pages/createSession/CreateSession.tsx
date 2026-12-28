@@ -9,6 +9,7 @@ import { SubmitButton } from "../../util/Button";
 import { ErrorMessage } from "../../util/TextInput";
 import CreateTeamForm from "./CreateTeamForm";
 import CreatedTeamRow from "./CreatedTeam";
+import { MAX_ROUNDS } from "../game/rounds";
 
 export type CreatedTeam = {
   index?: number;
@@ -343,18 +344,22 @@ const CreateSession = () => {
             <>
               {session.currentRound > 0 && (
                 <p role="status">
-                  Round {session.currentRound} is live. Players see it on their
-                  screen.
+                  Round {session.currentRound} of {MAX_ROUNDS} is live. Players
+                  see it on their screen.
                 </p>
               )}
               <SubmitButton
                 onClick={startRound}
                 className="mt-2! py-3"
-                disabled={isStartingRound}
+                disabled={
+                  isStartingRound || session.currentRound >= MAX_ROUNDS
+                }
                 text={
-                  isStartingRound
-                    ? "Starting..."
-                    : `Start Round ${session.currentRound + 1}`
+                  session.currentRound >= MAX_ROUNDS
+                    ? `All ${MAX_ROUNDS} rounds played`
+                    : isStartingRound
+                      ? "Starting..."
+                      : `Start Round ${session.currentRound + 1} of ${MAX_ROUNDS}`
                 }
               />
             </>

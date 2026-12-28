@@ -531,6 +531,30 @@ public class GameSessionServiceTests
     }
 
     [Fact]
+    public async Task StartRoundAsync_AfterLastRound_ThrowsArgumentException()
+    {
+        // Arrange
+        var database = new TestDatabase();
+        var session = await database.SeedSessionAsync("host-1", "111111");
+        await database.CreateService().StartSessionAsync(session.Id, "host-1");
+
+        for (var round = 1; round <= GameSessionService.MaxRounds; round++)
+        {
+            await database.CreateService().StartRoundAsync(session.Id, "host-1");
+        }
+
+        var service = database.CreateService();
+
+        // Act + Assert
+        var ex = await Assert.ThrowsAsync<ArgumentException>(
+            () => service.StartRoundAsync(session.Id, "host-1"));
+        Assert.Equal("All 4 rounds have already been played.", ex.Message);
+
+        using var db = database.CreateContext();
+        Assert.Equal(GameSessionService.MaxRounds, db.GameSessions.Single().CurrentRound);
+    }
+
+    [Fact]
     public async Task StartRoundAsync_SimulationNotStarted_ThrowsArgumentException()
     {
         // Arrange

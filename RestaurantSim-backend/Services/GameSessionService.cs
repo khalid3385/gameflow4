@@ -10,6 +10,7 @@ namespace RestaurantSim.Services;
 
 public class GameSessionService
 {
+    public const int MaxRounds = 4;
     private const int MaxGoals = 6;
     private const int GoalsToChoose = 3;
 
@@ -318,6 +319,12 @@ public class GameSessionService
         {
             throw new ArgumentException(
                 "The simulation must be started before a round can start.");
+        }
+
+        if (session.CurrentRound >= MaxRounds)
+        {
+            throw new ArgumentException(
+                $"All {MaxRounds} rounds have already been played.");
         }
 
         session.CurrentRound++;

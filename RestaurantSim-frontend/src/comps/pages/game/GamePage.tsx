@@ -5,6 +5,7 @@ import { CardHeader } from "../../util/card/CardHeader";
 import Button from "../../util/Button";
 import { lookupTeam, type TeamMember } from "../../../api/teams";
 import { JOIN_CODE_KEY, readTabValue } from "../../util/tabStorage";
+import { MAX_ROUNDS } from "./rounds";
 import {
   doelstellingen,
   restaurantProfielen,
@@ -168,8 +169,12 @@ export default function GamePage() {
         <Stepper currentIndex={STEPS.length - 1} />
 
         <Screen
-          title={`Round ${team.currentRound}`}
-          description="The host has started the round. Here is your restaurant as you play it."
+          title={`Round ${team.currentRound} of ${MAX_ROUNDS}`}
+          description={
+            team.currentRound >= MAX_ROUNDS
+              ? "This is the final round. Here is your restaurant as you play it."
+              : "The host has started the round. Here is your restaurant as you play it."
+          }
           action={null}
         >
           <div className="grid gap-3 sm:grid-cols-3">
@@ -198,8 +203,8 @@ export default function GamePage() {
           role="status"
           className="rounded-xl border border-primary bg-primary/10 p-3 text-sm"
         >
-          Round {team.currentRound} has started. Confirm your goals to take
-          part.
+          Round {team.currentRound} of {MAX_ROUNDS} has started. Confirm your
+          goals to take part.
         </p>
       )}
 
@@ -299,7 +304,7 @@ export default function GamePage() {
 
       {step === "waiting" && (
         <Screen
-          title={`Round ${team.currentRound + 1}`}
+          title={`Round ${Math.min(team.currentRound + 1, MAX_ROUNDS)} of ${MAX_ROUNDS}`}
           description="Your goals are locked in. Wait for the host to open the next round."
           action={
             <Back onClick={() => setStep("goals")} label="Review your goals" />
@@ -319,7 +324,8 @@ export default function GamePage() {
               aria-hidden
             />
             <span role="status">
-              Waiting for round {team.currentRound + 1} to start...
+              Waiting for round {Math.min(team.currentRound + 1, MAX_ROUNDS)} of{" "}
+              {MAX_ROUNDS} to start...
             </span>
           </div>
         </Screen>
