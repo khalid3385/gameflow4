@@ -10,6 +10,10 @@ import { ErrorMessage } from "../../util/TextInput";
 import CreateTeamForm from "./CreateTeamForm";
 import CreatedTeamRow from "./CreatedTeam";
 
+import { useNavigate } from "react-router";
+
+import { forgetSession, HOST_SESSION_KEY } from "../../util/sessionStorage";
+
 export type CreatedTeam = {
   index?: number;
   name: string;
@@ -25,10 +29,8 @@ type CreatedSession = {
   teams: CreatedTeam[];
 };
 
-const SESSION_ID_KEY = "restauflow.hostSessionId";
-
 function readSessionId() {
-  const id = Number(readTabValue(SESSION_ID_KEY));
+  const id = Number(readTabValue(HOST_SESSION_KEY));
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
@@ -43,6 +45,7 @@ const CreateSession = () => {
 
   const [sessionId, setSessionId] = useState(readSessionId);
   const [liveError, setLiveError] = useState("");
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (sessionId === null) return;
@@ -59,21 +62,23 @@ const CreateSession = () => {
       const version = ++readVersion;
 
       try {
-        const fresh = await connection.invoke<CreatedSession | null>(
+        const latestSession = await connection.invoke<CreatedSession | null>(
           "GetSession",
           sessionId,
         );
         if (!active || version !== readVersion) return;
 
-        if (!fresh) {
-          writeTabValue(SESSION_ID_KEY, null);
-          setSessionId(null);
-          setSession(null);
-          setLiveError("This session is no longer available.");
+        if (!latestSession) {
+          forgetSession(sessionId!);
+
+          void navigate("/", {
+            replace: true,
+          });
+
           return;
         }
 
-        setSession(fresh);
+        setSession(latestSession);
         setLiveError("");
       } catch {
         if (active && version === readVersion) {
@@ -110,7 +115,7 @@ const CreateSession = () => {
       active = false;
       void connection.stop().catch(() => {});
     };
-  }, [sessionId]);
+  }, [sessionId, navigate]);
 
   async function createSession() {
     setCreateError(null);
@@ -141,7 +146,7 @@ const CreateSession = () => {
       const created: CreatedSession = await response.json();
       setSession(created);
       setSessionId(created.id);
-      writeTabValue(SESSION_ID_KEY, String(created.id));
+      writeTabValue(HOST_SESSION_KEY, String(created.id));
       setLiveError("");
       setTeams([]);
     } catch {
