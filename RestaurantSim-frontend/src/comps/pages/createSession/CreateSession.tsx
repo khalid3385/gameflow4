@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { HubConnectionBuilder } from "@microsoft/signalr";
 import { readTabValue, writeTabValue } from "../../util/tabStorage";
 
-import { SubmitButton } from "../../util/Button";
+import Button, { SubmitButton } from "../../util/Button";
 import { ErrorMessage } from "../../util/TextInput";
 import CreateTeamForm from "./CreateTeamForm";
 import CreatedTeamRow from "./CreatedTeam";
@@ -42,6 +42,7 @@ const CreateSession = () => {
   const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [isStopping, setIsStopping] = useState(false);
 
   const [sessionId, setSessionId] = useState(readSessionId);
   const [liveError, setLiveError] = useState("");
@@ -190,6 +191,47 @@ const CreateSession = () => {
       setIsStarting(false);
     }
   }
+  async function stopSession() {
+    if (!session || isStarting || isStopping) return;
+
+    const confirmed = window.confirm(
+      "Stop this session for everyone? All teams and game data will be permanently deleted.",
+    );
+
+    if (!confirmed) return;
+
+    setCreateError(null);
+    setIsStopping(true);
+
+    try {
+      const response = await fetch(`/sessions/${session.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        setCreateError("Sign in as the session host to stop the session.");
+
+        return;
+      }
+
+      if (response.status !== 204 && response.status !== 404) {
+        setCreateError("Could not stop the session. Please try again.");
+
+        return;
+      }
+
+      forgetSession(session.id);
+
+      void navigate("/", {
+        replace: true,
+      });
+    } catch {
+      setCreateError("Could not stop the session. Please try again.");
+    } finally {
+      setIsStopping(false);
+    }
+  }
 
   function addTeam(_teamName: string, _profileNumber: number) {
     const cleanedName = _teamName.trim();
@@ -288,24 +330,43 @@ const CreateSession = () => {
         </section>
 
         <section className="flex flex-col items-start gap-2">
-          <SubmitButton
-            onClick={() => (session ? startSession() : createSession())}
-            className="mt-2! py-3"
-            disabled={
-              session
-                ? hasStarted || isStarting
-                : isCreating || teams.length <= 0
-            }
-            text={
-              session
-                ? hasStarted
-                  ? "Simulation Started"
-                  : isStarting
-                    ? "Starting..."
-                    : "Start Simulation"
-                : "Create Session & Generate Codes"
-            }
-          />
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <SubmitButton
+              onClick={() => (session ? startSession() : createSession())}
+              className="py-3"
+              disabled={
+                session
+                  ? hasStarted || isStarting || isStopping
+                  : isCreating || teams.length <= 0
+              }
+              text={
+                session
+                  ? hasStarted
+                    ? "Simulation Started"
+                    : isStarting
+                      ? "Starting..."
+                      : "Start Simulation"
+                  : "Create Session & Generate Codes"
+              }
+            />
+
+            {session && (
+              <Button
+                type="button"
+                className="
+        border border-red-700
+        text-red-700
+        py-3!
+        not-disabled:hover:bg-red-50
+        disabled:opacity-60
+      "
+                disabled={isStarting || isStopping}
+                onClick={stopSession}
+              >
+                {isStopping ? "Stopping..." : "Stop Session"}
+              </Button>
+            )}
+          </div>
 
           {liveError && <p role="status">{liveError}</p>}
 
