@@ -18,19 +18,19 @@ public static class SessionEndpoints
         {
             var creatorId =
                 user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-         
+
             if (creatorId is null)
             {
                 return Results.Unauthorized();
             }
-         
+
             try
             {
                 var session = await service.CreateAsync(
                     creatorId,
                     request,
                     cancellationToken);
-         
+
                 var response = new CreateSessionResponse(
                     session.Id,
                     session.CreatedAtUtc,
@@ -45,7 +45,7 @@ public static class SessionEndpoints
                                 .Select(member => member.Name)
                                 .ToList()))
                         .ToList());
-         
+
                 return Results.Json(
                     response,
                     statusCode: StatusCodes.Status201Created);
@@ -68,7 +68,7 @@ public static class SessionEndpoints
             var teams = await service.GetSessionTeamsAsync(
                 sessionId,
                 cancellationToken);
-         
+
             if (teams is null)
             {
                 return Results.NotFound(new
@@ -76,7 +76,7 @@ public static class SessionEndpoints
                     error = "The session was not found."
                 });
             }
-         
+
             var response = teams
                 .Select(team => new SessionTeamResponse(
                     team.Id,
@@ -88,7 +88,7 @@ public static class SessionEndpoints
                             member.Name))
                         .ToList()))
                 .ToList();
-         
+
             return Results.Ok(response);
         })
         .AllowAnonymous();
@@ -134,6 +134,31 @@ public static class SessionEndpoints
                     error = exception.Message
                 });
             }
+        })
+        .RequireAuthorization();
+
+        endpoints.MapDelete("/sessions/{sessionId:int}", async (
+        int sessionId,
+        ClaimsPrincipal user,
+        GameSessionService service,
+        CancellationToken cancellationToken) =>
+        {
+            var creatorId =
+                user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (creatorId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var stopped = await service.StopSessionAsync(
+                sessionId,
+                creatorId,
+                cancellationToken);
+
+            return stopped
+                ? Results.NoContent()
+                : Results.NotFound();
         })
         .RequireAuthorization();
 

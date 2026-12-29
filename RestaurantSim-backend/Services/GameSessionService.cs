@@ -451,4 +451,86 @@ public class GameSessionService
     private sealed record PreparedTeam(
         string Name,
         int ProfileNumber);
+
+    public async Task<bool> StopSessionAsync(
+    int sessionId,
+    string creatorId,
+    CancellationToken cancellationToken = default)
+    {
+        var session = await _db.GameSessions
+            .SingleOrDefaultAsync(
+                s => s.Id == sessionId
+                    && s.CreatorId == creatorId,
+                cancellationToken);
+
+        if (session is null)
+        {
+            return false;
+        }
+
+        var teams = _db.Teams
+            .Where(t => t.GameSessionId == sessionId);
+
+        await teams
+            .Include(t => t.Members)
+            .LoadAsync(cancellationToken);
+
+        var teamIds = teams.Select(t => t.Id);
+
+        // Load cascade relationships.
+        await _db.Goals
+            .Where(g => teamIds.Contains(g.TeamId))
+            .LoadAsync(cancellationToken);
+
+        await _db.SessionParticipants
+            .Where(p => p.GameSessionId == sessionId)
+            .LoadAsync(cancellationToken);
+
+        await _db.Rondes
+            .Where(r => r.GameSessionId == sessionId)
+            .LoadAsync(cancellationToken);
+
+        await _db.Events
+            .Where(e => e.GameSessionId == sessionId)
+            .LoadAsync(cancellationToken);
+
+        // Remove restricted relationships.
+        _db.Beslissingen.RemoveRange(
+            await _db.Beslissingen
+                .Where(b => teamIds.Contains(b.TeamId))
+                .ToListAsync(cancellationToken));
+
+        _db.Feedbacks.RemoveRange(
+            await _db.Feedbacks
+                .Where(f => teamIds.Contains(f.TeamId))
+                .ToListAsync(cancellationToken));
+
+        _db.KPIs.RemoveRange(
+            await _db.KPIs
+                .Where(k => teamIds.Contains(k.TeamId))
+                .ToListAsync(cancellationToken));
+
+        _db.GameSessions.Remove(session);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (await _db.GameSessions.AnyAsync(
+                s => s.Id == sessionId,
+                cancellationToken))
+            {
+                throw;
+            }
+
+            return false;
+        }
+
+        // Immediately notify all connected players.
+        await NotifyStatusAsync(session, "stopped");
+
+        return true;
+    }
 }
