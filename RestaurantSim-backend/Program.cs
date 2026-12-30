@@ -31,6 +31,7 @@ builder.Services
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.AddScoped<GameSessionService>();
+builder.Services.AddScoped<DashboardService>();
 builder.Services.AddSignalR();
 
 var app = builder.Build();
@@ -53,6 +54,7 @@ app.UseAuthorization();
 app.MapAuthEndpoints();
 app.MapSessionEndpoints();
 app.MapTeamEndpoints();
+app.MapDashboardEndpoints();
 
 app.MapHub<SessionMembersHub>(
     "/hubs/session-members",

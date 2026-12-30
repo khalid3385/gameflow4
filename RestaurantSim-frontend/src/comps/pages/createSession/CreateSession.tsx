@@ -2,6 +2,7 @@ import { CardHeader } from "../../util/card/CardHeader";
 import { Card2 } from "../../util/card/Card2";
 
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { HubConnectionBuilder } from "@microsoft/signalr";
 import { readTabValue, writeTabValue } from "../../util/tabStorage";
 
@@ -48,6 +49,7 @@ const CreateSession = () => {
   const [liveError, setLiveError] = useState("");
   const navigate = useNavigate();
 
+  // Connect to live session member updates.
   useEffect(() => {
     if (sessionId === null) return;
 
@@ -67,6 +69,7 @@ const CreateSession = () => {
           "GetSession",
           sessionId,
         );
+
         if (!active || version !== readVersion) return;
 
         if (!latestSession) {
@@ -83,33 +86,48 @@ const CreateSession = () => {
         setLiveError("");
       } catch {
         if (active && version === readVersion) {
-          setLiveError("Could not load team members. Refresh to retry.");
+          setLiveError(
+            "Could not load team members. Refresh to retry."
+          );
         }
       }
     }
 
     connection.on("SessionMembersChanged", (changedId: number) => {
-      if (changedId === sessionId) void refreshSession();
+      if (changedId === sessionId) {
+        void refreshSession();
+      }
     });
 
     connection.onreconnecting(() => {
       readVersion++;
-      if (active) setLiveError("Reconnecting live member updates...");
+
+      if (active) {
+        setLiveError("Reconnecting live member updates...");
+      }
     });
 
     connection.onreconnected(() => void refreshSession());
 
     connection.onclose(() => {
       readVersion++;
-      if (active) setLiveError("Live updates disconnected. Refresh to retry.");
+
+      if (active) {
+        setLiveError(
+          "Live updates disconnected. Refresh to retry."
+        );
+      }
     });
 
     void connection
       .start()
       .then(refreshSession)
       .catch(() => {
-        if (active)
-          setLiveError("Could not connect to live updates. Refresh to retry.");
+        if (active) {
+          setLiveError(
+            "Could not connect to live updates. Refresh to retry."
+          );
+        }
       });
 
     return () => {
@@ -118,6 +136,7 @@ const CreateSession = () => {
     };
   }, [sessionId, navigate]);
 
+  // Create a new game session.
   async function createSession() {
     setCreateError(null);
     setIsCreating(true);
@@ -125,7 +144,9 @@ const CreateSession = () => {
     try {
       const response = await fetch("/sessions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         credentials: "include",
         body: JSON.stringify({ teams }),
       });
@@ -140,23 +161,30 @@ const CreateSession = () => {
           .json()
           .catch(() => null);
 
-        setCreateError(problem?.error ?? "Could not create the session.");
+        setCreateError(
+          problem?.error ?? "Could not create the session."
+        );
+
         return;
       }
 
       const created: CreatedSession = await response.json();
+
       setSession(created);
       setSessionId(created.id);
       writeTabValue(HOST_SESSION_KEY, String(created.id));
       setLiveError("");
       setTeams([]);
     } catch {
-      setCreateError("Could not create the session. Please try again.");
+      setCreateError(
+        "Could not create the session. Please try again."
+      );
     } finally {
       setIsCreating(false);
     }
   }
 
+  // Start the existing game session.
   async function startSession() {
     if (!session) return;
 
@@ -164,10 +192,13 @@ const CreateSession = () => {
     setIsStarting(true);
 
     try {
-      const response = await fetch(`/sessions/${session.id}/start`, {
-        method: "POST",
-        credentials: "include",
-      });
+      const response = await fetch(
+        `/sessions/${session.id}/start`,
+        {
+          method: "POST",
+          credentials: "include",
+        }
+      );
 
       if (response.status === 401) {
         setCreateError("Please log in to start the session.");
@@ -179,14 +210,24 @@ const CreateSession = () => {
           .json()
           .catch(() => null);
 
-        setCreateError(problem?.error ?? "Could not start the session.");
+        setCreateError(
+          problem?.error ?? "Could not start the session."
+        );
+
         return;
       }
 
-      const result: { startedAtUtc: string } = await response.json();
-      setSession({ ...session, startedAtUtc: result.startedAtUtc });
+      const result: { startedAtUtc: string } =
+        await response.json();
+
+      setSession({
+        ...session,
+        startedAtUtc: result.startedAtUtc,
+      });
     } catch {
-      setCreateError("Could not start the session. Please try again.");
+      setCreateError(
+        "Could not start the session. Please try again."
+      );
     } finally {
       setIsStarting(false);
     }
@@ -233,21 +274,30 @@ const CreateSession = () => {
     }
   }
 
-  function addTeam(_teamName: string, _profileNumber: number) {
+  // Add a team before creating the session.
+  function addTeam(
+    _teamName: string,
+    _profileNumber: number
+  ) {
     const cleanedName = _teamName.trim();
 
     setTeams((currentTeams) => [
       ...currentTeams,
-      { name: cleanedName, profileNumber: _profileNumber },
+      {
+        name: cleanedName,
+        profileNumber: _profileNumber,
+      },
     ]);
   }
 
+  // Remove a team before creating the session.
   function removeTeam(indexToRemove: number) {
     setTeams((currentTeams) =>
-      currentTeams.filter((_, i) => i !== indexToRemove),
+      currentTeams.filter((_, i) => i !== indexToRemove)
     );
   }
 
+  // Restore an existing session.
   if (sessionId !== null && !session) {
     return liveError ? (
       <p role="alert">{liveError}</p>
@@ -259,17 +309,21 @@ const CreateSession = () => {
   const hasStarted = Boolean(session?.startedAtUtc);
 
   return (
-    <div className="flex flex-col   m-10">
-      <Card2 className="flex flex-col gap-5 flex-1 ">
+    <div className="flex flex-col m-10">
+
+      <Card2 className="flex flex-col gap-5 flex-1">
+
         <CardHeader
           title={session ? "Join Active Session" : "Create Session"}
           size="lg"
-          description="Set up your restaurant simulation teams, assign profile numbers, and launch your live session. "
+          description="Set up your restaurant simulation teams, assign profile numbers, and launch your live session."
           align="left"
           className="mb-5"
         />
 
-        <section className="flex flex-col flex-1 min-h-0  justify-start items-start">
+        <section className="flex flex-col flex-1 min-h-0 justify-start items-start">
+
+          {/* Team creation form */}
           {!session && (
             <>
               <CardHeader
@@ -278,8 +332,11 @@ const CreateSession = () => {
                 size="md"
                 align="left"
               />
+
               <fieldset
-                disabled={isCreating || teams.length >= MAX_TEAMS}
+                disabled={
+                  isCreating || teams.length >= MAX_TEAMS
+                }
                 className="min-w-0 w-full"
               >
                 <CreateTeamForm
@@ -290,12 +347,19 @@ const CreateSession = () => {
             </>
           )}
 
-          <div className="mt-4 flex- w-full p-5 border border-context-border rounded-xl flex flex-col">
-            <div className="flex flex-col gap-3 min-h-0 max-h-full   flex-1">
+          {/* Current or created teams */}
+          <div className="mt-4 w-full p-5 border border-context-border rounded-xl flex flex-col">
+
+            <div className="flex flex-col gap-3 min-h-0 max-h-full flex-1">
+
               <CardHeader
                 align="left"
                 className="shrink-0 border-b pb-4 border-context-border"
-                title={session ? "Generated Team Join Codes" : "Current Teams"}
+                title={
+                  session
+                    ? "Generated Team Join Codes"
+                    : "Current Teams"
+                }
                 size="sm"
                 description={
                   session
@@ -305,30 +369,40 @@ const CreateSession = () => {
               />
 
               {teams.length > 0 || session ? (
-                <>
-                  <div className="flex-1 max-h-75 h-75   overflow-y-auto flex flex-col gap-4 pr-1">
-                    {(session?.teams || teams).map((t, i) => (
-                      <CreatedTeamRow
-                        key={`${t.name}-${i}`}
-                        {...t}
-                        index={i + 1}
-                        joinCode={session ? t.joinCode : undefined}
-                        onRemove={session ? undefined : () => removeTeam(i)}
-                      />
-                    ))}
-                  </div>
-                </>
+                <div className="flex-1 max-h-75 h-75 overflow-y-auto flex flex-col gap-4 pr-1">
+
+                  {(session?.teams || teams).map((t, i) => (
+                    <CreatedTeamRow
+                      key={`${t.name}-${i}`}
+                      {...t}
+                      index={i + 1}
+                      joinCode={
+                        session ? t.joinCode : undefined
+                      }
+                      onRemove={
+                        session ? undefined : () => removeTeam(i)
+                      }
+                    />
+                  ))}
+
+                </div>
               ) : (
                 <div className="size-full flex-1 flex justify-center items-center">
+
                   <p className="text-center text-muted-text">
                     No teams created yet.
                   </p>
+
                 </div>
               )}
+
             </div>
+
           </div>
+
         </section>
 
+        {/* Session actions */}
         <section className="flex flex-col items-start gap-2">
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <SubmitButton
@@ -370,13 +444,58 @@ const CreateSession = () => {
 
           {liveError && <p role="status">{liveError}</p>}
 
+          <div className="flex flex-wrap items-center gap-3">
+
+            {/* Create or start the session */}
+            <SubmitButton
+              onClick={() =>
+                session ? startSession() : createSession()
+              }
+              className="mt-2! py-3"
+              disabled={
+                session
+                  ? hasStarted || isStarting
+                  : isCreating || teams.length <= 0
+              }
+              text={
+                session
+                  ? hasStarted
+                    ? "Simulation Started"
+                    : isStarting
+                      ? "Starting..."
+                      : "Start Simulation"
+                  : "Create Session & Generate Codes"
+              }
+            />
+
+            {/* Open the dashboard for the current session */}
+            {session && (
+              <Link
+                to={`/host-dashboard/${session.id}`}
+                className="inline-flex items-center justify-center bg-primary text-primary-text rounded-lg px-5 py-3 mt-2"
+              >
+                Open Dashboard
+              </Link>
+            )}
+
+          </div>
+
+          {/* Live connection status */}
+          {liveError && (
+            <p role="status">{liveError}</p>
+          )}
+
+          {/* Error handling */}
           {createError && (
             <div role="alert">
               <ErrorMessage errorContent={createError} />
             </div>
           )}
+
         </section>
+
       </Card2>
+
     </div>
   );
 };
