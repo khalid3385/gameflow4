@@ -53,7 +53,8 @@ app.UseAuthorization();
 
 app.MapAuthEndpoints();
 app.MapSessionEndpoints();
-RestaurantEndpoints.MapTeamEndpoints(app);
+app.MapRestaurantEndpoints();
+
 
 app.MapHub<SessionMembersHub>(
     "/hubs/session-members",
