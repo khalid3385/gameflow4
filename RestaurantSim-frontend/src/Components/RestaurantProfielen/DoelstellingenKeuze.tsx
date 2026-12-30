@@ -1,20 +1,18 @@
 
 type DoelstellingenKeuzeProps = {
-  doelstellingen: string[]
-  beginWaarden: number[]
-  gekozenDoelstellingen: number[]
-  bijDoelstellingKeuze: (index: number) => void
-}
+  doelstellingen: string[];
+  beginWaarden: number[];
+  gekozenDoelstellingen: number[];
+  bijDoelstellingKeuze: (index: number) => void;
+  uitgeschakeld?: boolean;
+};
 
-
-  //Toont de doelstellingen die de gebruiker kan selecteren.
-  // De gebruiker mag maximaal drie doelstellingen kiezen.
-
-  export default function DoelstellingenKeuze({
+export default function DoelstellingenKeuze({
   doelstellingen,
   beginWaarden,
   gekozenDoelstellingen,
   bijDoelstellingKeuze,
+  uitgeschakeld = false,
 }: DoelstellingenKeuzeProps) {
   return (
     <div className="goal-selection">
@@ -31,12 +29,13 @@ type DoelstellingenKeuzeProps = {
 
       <div className="goal-list">
         {doelstellingen.map((doelstelling, index) => {
-          // Controleer of deze doelstelling al geselecteerd is.
-          const isGeselecteerd = gekozenDoelstellingen.includes(index)
+          const isGeselecteerd =
+            gekozenDoelstellingen.includes(index);
 
-          // Als er al drie gekozen zijn, kunnen andere keuzes niet aangevinkt worden.
           const isUitgeschakeld =
-            gekozenDoelstellingen.length === 3 && !isGeselecteerd
+            uitgeschakeld ||
+            (gekozenDoelstellingen.length === 3 &&
+              !isGeselecteerd);
 
           return (
             <label className="goal-option" key={doelstelling}>
@@ -53,9 +52,9 @@ type DoelstellingenKeuzeProps = {
                 {beginWaarden[index]} punten
               </span>
             </label>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

@@ -1,171 +1,315 @@
+import { useEffect, useState } from "react";
 
-import { useMemo, useState } from 'react'
-
-import './RestaurantProfielen.css'
+import "./RestaurantProfielen.css";
 
 import {
   doelstellingen,
   restaurantProfielen,
-} from './ProfielGegevens'
+} from "./ProfielGegevens";
 
-import { berekenProfielWaarden } from './BerekenProfielwaarden'
+import DoelstellingenKeuze from "./DoelstellingenKeuze";
+import WaardenTabel from "./WaardenTabel";
 
-import ProfielKeuzeknoppen from './ProfielKeuzeknoppen'
-import DoelstellingenKeuze from './DoelstellingenKeuze'
-import WaardenTabel from './WaardenTabel'
+import {
+  getTeamKpiObjectives,
+  lookupTeam,
+  saveTeamKpiObjectives,
+  type TeamKpiObjectiveResult,
+  type TeamLookup,
+} from "../../api/teams";
 
-/**
- * Hoofdcomponent voor het bekijken en aanpassen van restaurantprofielen.
- *
- * Dit component:
- * - Beheert het geselecteerde restauranttype.
- * - Beheert de gekozen doelstellingen.
- * - Laat de beginwaarden zien.
- * - Bereken de nieuwe waarden.
- * - Toont het resultaat van de berekening.
- */
+import { readTabValue } from "../../comps/util/tabStorage";
+
+const JOIN_CODE_KEY = "restauflow.joinCode";
+
 export default function RestaurantProfielen() {
-  // Bewaar het ID van het geselecteerde restaurantprofiel.
-  const [geselecteerdProfielId, setGeselecteerdProfielId] =
-    useState<number>(1)
-
-  // Bewaar de indices van de gekozen doelstellingen.
+  const [team, setTeam] = useState<TeamLookup | null>(null);
   const [gekozenDoelstellingen, setGekozenDoelstellingen] =
-    useState<number[]>([])
+    useState<number[]>([]);
+  const [resultaat, setResultaat] =
+    useState<TeamKpiObjectiveResult | null>(null);
 
-  // Zoek het geselecteerde restaurantprofiel op.
-  const geselecteerdProfiel = restaurantProfielen.find(
-    (profiel) => profiel.id === geselecteerdProfielId,
-  )
+  const [laden, setLaden] = useState(true);
+  const [opslaan, setOpslaan] = useState(false);
+  const [foutmelding, setFoutmelding] = useState("");
+  const [succesmelding, setSuccesmelding] = useState("");
 
-  // Bereken de nieuwe waarden zodra de selectie verandert.
-  const berekening = useMemo(() => {
-    // Als er geen profiel gevonden is, geef dan een foutmelding terug.
-    if (!geselecteerdProfiel) {
-      return {
-        waarden: [],
-        foutmelding: 'Het restaurantprofiel kon niet worden gevonden.',
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function laadTeamEnDoelstellingen() {
+      try {
+        const joinCode = readTabValue(JOIN_CODE_KEY);
+
+        if (!joinCode) {
+          throw new Error(
+            "Geen teamcode gevonden. Ga terug naar het scherm waar je je team hebt geopend.",
+          );
+        }
+
+        // Haal het team op via de bestaande team-API.
+        const teamResponse = await lookupTeam(
+          joinCode,
+          controller.signal,
+        );
+
+        if (!teamResponse.ok) {
+          throw new Error(
+            "Het team kon niet worden gevonden. Controleer de teamcode.",
+          );
+        }
+
+        const teamGegevens: TeamLookup =
+          await teamResponse.json();
+
+        if (controller.signal.aborted) return;
+
+        setTeam(teamGegevens);
+
+        // Haal eventueel eerder opgeslagen KPI-keuzes op.
+        const opgeslagenResultaat =
+          await getTeamKpiObjectives(
+            joinCode,
+            controller.signal,
+          );
+
+        if (controller.signal.aborted) return;
+
+        if (opgeslagenResultaat) {
+          setResultaat(opgeslagenResultaat);
+
+          setGekozenDoelstellingen(
+            opgeslagenResultaat.doelstellingen
+              .filter((doel) => doel.gekozen)
+              .map((doel) => doel.index),
+          );
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        setFoutmelding(
+          error instanceof Error
+            ? error.message
+            : "Er is iets misgegaan bij het ophalen van de teamgegevens.",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLaden(false);
+        }
       }
     }
 
-    return berekenProfielWaarden(
-      geselecteerdProfiel.waarden,
-      gekozenDoelstellingen,
-    )
-  }, [geselecteerdProfiel, gekozenDoelstellingen])
+    void laadTeamEnDoelstellingen();
 
-  /**
-   * Verander het geselecteerde restaurantprofiel.
-   * De gekozen doelstellingen worden opnieuw leeggemaakt.
-   */
-  function kiesProfiel(profielId: number) {
-    setGeselecteerdProfielId(profielId)
-    setGekozenDoelstellingen([])
-  }
+    return () => controller.abort();
+  }, []);
 
-  /**
-   * Selecteer of deselecteer een doelstelling.
-   * Er mogen maximaal drie doelstellingen geselecteerd zijn.
-   */
+  const geselecteerdProfiel = team
+    ? restaurantProfielen.find(
+        (profiel) => profiel.id === team.profileNumber,
+      )
+    : undefined;
+
   function wisselDoelstelling(index: number) {
     setGekozenDoelstellingen((huidigeKeuze) => {
-      // Als de doelstelling al gekozen is, verwijder deze uit de selectie.
       if (huidigeKeuze.includes(index)) {
         return huidigeKeuze.filter(
           (gekozenIndex) => gekozenIndex !== index,
-        )
+        );
       }
 
-      // Laat geen vierde doelstelling toe.
       if (huidigeKeuze.length >= 3) {
-        return huidigeKeuze
+        return huidigeKeuze;
       }
 
-      // Voeg de nieuwe doelstelling toe.
-      return [...huidigeKeuze, index]
-    })
+      return [...huidigeKeuze, index];
+    });
+
+    // Het vorige resultaat hoort bij de vorige selectie.
+    setResultaat(null);
+    setFoutmelding("");
+    setSuccesmelding("");
   }
 
-  // Toon een melding als er geen profiel gevonden is.
-  if (!geselecteerdProfiel) {
+  async function slaDoelstellingenOp() {
+    if (!team) return;
+
+    if (gekozenDoelstellingen.length !== 3) {
+      setFoutmelding(
+        "Selecteer precies drie doelstellingen.",
+      );
+      return;
+    }
+
+    setOpslaan(true);
+    setFoutmelding("");
+    setSuccesmelding("");
+
+    try {
+      const nieuwResultaat =
+        await saveTeamKpiObjectives(
+          team.joinCode,
+          gekozenDoelstellingen,
+        );
+
+      setResultaat(nieuwResultaat);
+
+      setGekozenDoelstellingen(
+        nieuwResultaat.doelstellingen
+          .filter((doel) => doel.gekozen)
+          .map((doel) => doel.index),
+      );
+
+      setSuccesmelding(
+        "De drie KPI-doelstellingen zijn succesvol opgeslagen.",
+      );
+    } catch (error) {
+      setFoutmelding(
+        error instanceof Error
+          ? error.message
+          : "De doelstellingen konden niet worden opgeslagen.",
+      );
+    } finally {
+      setOpslaan(false);
+    }
+  }
+
+  if (laden) {
     return (
       <section className="restaurant-profiles">
-        <p className="calculation-error">
-          Het restaurantprofiel kon niet worden gevonden.
+        <p role="status">
+          Teamgegevens en doelstellingen laden...
         </p>
       </section>
-    )
+    );
   }
+
+  if (foutmelding && !team) {
+    return (
+      <section className="restaurant-profiles">
+        <p className="calculation-error" role="alert">
+          {foutmelding}
+        </p>
+      </section>
+    );
+  }
+
+  if (!team || !geselecteerdProfiel) {
+    return (
+      <section className="restaurant-profiles">
+        <p className="calculation-error" role="alert">
+          Het restaurantprofiel van dit team kon niet worden gevonden.
+        </p>
+      </section>
+    );
+  }
+
+  // De oorspronkelijke profielwaarden worden alleen gebruikt
+  // om het startgewicht te tonen. De backend berekent de nieuwe gewichten.
+  const beginWaarden = geselecteerdProfiel.waarden;
+
+  const resultaatDoelstellingen =
+    resultaat?.doelstellingen ?? [];
+
+  const resultaatNamen =
+    resultaatDoelstellingen.length === 10
+      ? resultaatDoelstellingen.map((doel) => doel.naam)
+      : doelstellingen;
+
+  const nieuweWaarden =
+    resultaatDoelstellingen.length === 10
+      ? resultaatDoelstellingen.map((doel) => doel.gewicht)
+      : undefined;
 
   return (
     <section className="restaurant-profiles">
-      <h2>Restaurantprofielen</h2>
+      <h2>Restaurantprofiel en doelstellingen</h2>
 
-      <p>
-        Kies een restauranttype om de beginwaarden te bekijken
-        en selecteer vervolgens drie doelstellingen.
-      </p>
+      <div className="team-profile-info">
+        <p>
+          Team: <strong>{team.name}</strong>
+        </p>
 
-      {/* Knoppen om het restauranttype te kiezen. */}
-      <ProfielKeuzeknoppen
-        profielen={restaurantProfielen}
-        geselecteerdProfielId={geselecteerdProfielId}
-        bijProfielKeuze={kiesProfiel}
-      />
+        <p>
+          Restaurantprofiel:{" "}
+          <strong>{resultaat?.profielNaam ?? geselecteerdProfiel.naam}</strong>
+        </p>
 
-      <hr />
-
-      {/* Toon de gegevens van het geselecteerde restaurant. */}
-      <div className="profile-details">
-        <h2>{geselecteerdProfiel.naam}</h2>
-
-        <h3>Beginwaarden</h3>
-
-        <WaardenTabel
-          doelstellingen={doelstellingen}
-          beginWaarden={geselecteerdProfiel.waarden}
-        />
+        <p>
+          Teamcode: <strong>{team.joinCode}</strong>
+        </p>
       </div>
 
       <hr />
 
-      {/* Laat de gebruiker drie doelstellingen selecteren. */}
-      <DoelstellingenKeuze
+      <h3>Startgewichten</h3>
+
+      <p>
+        Dit zijn de oorspronkelijke gewichten van het
+        restaurantprofiel. Selecteer daarna precies drie
+        doelstellingen.
+      </p>
+
+      <WaardenTabel
         doelstellingen={doelstellingen}
-        beginWaarden={geselecteerdProfiel.waarden}
-        gekozenDoelstellingen={gekozenDoelstellingen}
-        bijDoelstellingKeuze={wisselDoelstelling}
+        beginWaarden={beginWaarden}
       />
 
-      {/* Toon de berekening zodra drie doelstellingen gekozen zijn. */}
-      {gekozenDoelstellingen.length === 3 && (
+      <hr />
+
+      <DoelstellingenKeuze
+        doelstellingen={doelstellingen}
+        beginWaarden={beginWaarden}
+        gekozenDoelstellingen={gekozenDoelstellingen}
+        bijDoelstellingKeuze={wisselDoelstelling}
+        uitgeschakeld={opslaan}
+      />
+
+      <button
+        type="button"
+        className="save-kpi-button"
+        disabled={
+          gekozenDoelstellingen.length !== 3 || opslaan
+        }
+        onClick={slaDoelstellingenOp}
+      >
+        {opslaan
+          ? "Doelstellingen opslaan..."
+          : "Doelstellingen opslaan"}
+      </button>
+
+      {foutmelding && (
+        <p className="calculation-error" role="alert">
+          {foutmelding}
+        </p>
+      )}
+
+      {succesmelding && (
+        <p className="kpi-success" role="status">
+          {succesmelding}
+        </p>
+      )}
+
+      {resultaat && nieuweWaarden && (
         <div className="calculation-result">
           <hr />
 
           <h2>Nieuwe puntenverdeling</h2>
 
-          {/* Toon een foutmelding als de berekening niet mogelijk is. */}
-          {berekening.foutmelding ? (
-            <p className="calculation-error" role="alert">
-              {berekening.foutmelding}
-            </p>
-          ) : (
-            <>
-              <p className="calculation-note">
-                De gekozen doelstellingen krijgen elk 7 punten erbij.
-                De overige doelstellingen leveren samen 21 punten in.
-              </p>
+          <p className="calculation-note">
+            De backend heeft de drie gekozen doelstellingen
+            elk 7 punten extra gegeven. De overige
+            doelstellingen leveren samen 21 punten in.
+          </p>
 
-              {/* Toon de beginwaarden, nieuwe waarden en verschillen. */}
-              <WaardenTabel
-                doelstellingen={doelstellingen}
-                beginWaarden={geselecteerdProfiel.waarden}
-                nieuweWaarden={berekening.waarden}
-              />
-            </>
-          )}
+          <WaardenTabel
+            doelstellingen={resultaatNamen}
+            beginWaarden={beginWaarden}
+            nieuweWaarden={nieuweWaarden}
+            gekozenDoelstellingen={gekozenDoelstellingen}
+          />
         </div>
       )}
     </section>
-  )
+  );
 }

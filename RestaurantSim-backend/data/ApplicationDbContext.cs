@@ -25,6 +25,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<Goal> Goals => Set<Goal>();
+    public DbSet<TeamKpiObjective> TeamKpiObjectives =>
+    Set<TeamKpiObjective>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -243,5 +245,30 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
                 k.KPI_Naam
             }).IsUnique();
         });
+        builder.Entity<TeamKpiObjective>(objective =>
+{
+    objective.HasKey(o => o.Id);
+
+    objective.Property(o => o.ObjectiveIndex)
+        .IsRequired();
+
+    objective.ToTable(table =>
+    {
+        table.HasCheckConstraint(
+            "CK_TeamKpiObjectives_ObjectiveIndex",
+            "[ObjectiveIndex] BETWEEN 0 AND 9");
+    });
+
+    objective.HasIndex(o => new
+    {
+        o.TeamId,
+        o.ObjectiveIndex
+    }).IsUnique();
+
+    objective.HasOne(o => o.Team)
+        .WithMany(t => t.KpiObjectives)
+        .HasForeignKey(o => o.TeamId)
+        .OnDelete(DeleteBehavior.Cascade);
+});
     }
 }
