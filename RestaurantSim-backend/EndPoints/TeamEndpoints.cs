@@ -287,6 +287,85 @@ public static class TeamEndpoints
         })
         .AllowAnonymous();
 
+
+        endpoints.MapPost("/teams/profielwaarden", async (
+    [FromBody] ProfielWaardenRequest request,
+    GameSessionService service,
+    CancellationToken cancellationToken) =>
+{
+    var joinCode = request.JoinCode?.Trim();
+
+    if (string.IsNullOrWhiteSpace(joinCode) ||
+        joinCode.Length != 6 ||
+        joinCode.Any(c => c < '0' || c > '9'))
+    {
+        return Results.BadRequest(new
+        {
+            error = "Een geldige teamcode is verplicht."
+        });
+    }
+
+    if (request.GekozenDoelstellingen is null)
+    {
+        return Results.BadRequest(new
+        {
+            error = "Kies drie doelstellingen."
+        });
+    }
+
+    try
+    {
+        var waarden = await service.SaveProfielWaardenAsync(
+            joinCode,
+            request.GekozenDoelstellingen,
+            cancellationToken);
+
+        if (waarden is null)
+            return Results.NotFound();
+
+        return Results.Ok(waarden);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new
+        {
+            error = exception.Message
+        });
+    }
+})
+.AllowAnonymous();
+endpoints.MapPost("/teams/profielwaarden/ophalen", async (
+    [FromBody] JoinTeamRequest request,
+    GameSessionService service,
+    CancellationToken cancellationToken) =>
+{
+    var joinCode = request.JoinCode?.Trim();
+
+    if (string.IsNullOrWhiteSpace(joinCode)
+        || joinCode.Length != 6
+        || joinCode.Any(c => c < '0' || c > '9'))
+    {
+        return Results.BadRequest(new
+        {
+            error = "A valid team code is required."
+        });
+    }
+
+    var waarden = await service.GetProfielWaardenAsync(
+        joinCode,
+        cancellationToken);
+
+    if (waarden is null)
+    {
+        return Results.NotFound(new
+        {
+            error = "No team was found for this code."
+        });
+    }
+
+    return Results.Ok(waarden);
+})
+.AllowAnonymous();
         return endpoints;
     }
 }

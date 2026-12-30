@@ -15,13 +15,16 @@ import CreateSession from "./comps/pages/createSession/CreateSession.tsx";
 import { AppRoute } from "./comps/root/AppRoute.tsx";
 import SessionLayout from "./comps/root/SessionLayout.tsx";
 import RestaurantProfielen from "./Components/RestaurantProfielen/RestaurantProfielen.tsx";
+import Dashboard from "./comps/pages/dashboard/Dashboard.tsx";
+import HostDashboard from "./comps/pages/dashboard/HostDashboard.tsx";
+import FinalResults from "./comps/pages/dashboard/FinalResults.tsx";
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <RootLayout />,
     children: [
-      // Openbare pagina's (voor iedereen zichtbaar)
+      // Openbare pagina's
       { index: true, element: <Home /> },
       { path: "join", element: <JoinSession /> },
       {
@@ -32,9 +35,13 @@ const router = createBrowserRouter([
           </div>
         ),
       },
-      { path: "preview/profielen", element: <RestaurantProfielen /> },
 
-      // Alleen voor uitgelogde gebruikers (stuurt al ingelogde gebruikers weg naar "/")
+      { path: "preview/profielen", element: <RestaurantProfielen /> },
+      { path: "preview/dashboard", element: <Dashboard /> },
+      { path: "preview/host-dashboard", element: <HostDashboard /> },
+      { path: "preview/final-results", element: <FinalResults /> },
+
+      // Alleen voor uitgelogde gebruikers
       {
         element: <AppRoute protectedRoute={false} />,
         children: [
@@ -43,7 +50,7 @@ const router = createBrowserRouter([
         ],
       },
 
-      // Alleen voor ingelogde gebruikers (stuurt gasten door naar "/login")
+      // Alleen voor ingelogde gebruikers
       {
         element: <AppRoute protectedRoute={true} />,
         children: [
@@ -61,9 +68,14 @@ const router = createBrowserRouter([
               </p>
             ),
           },
+          {
+            path: "host-dashboard/:sessionId",
+            element: <HostDashboard />,
+          },
         ],
       },
 
+      // Sessiepagina's
       {
         path: "session/:sessionId",
         element: <SessionLayout />,
@@ -72,10 +84,7 @@ const router = createBrowserRouter([
             path: "roles",
             element: (
               <div className="m-10 w-full">
-                <TeamRolesPage
-                  teamName="Team"
-                  memberCount={null}
-                />
+                <TeamRolesPage teamName="Team" memberCount={null} />
               </div>
             ),
           },
@@ -87,10 +96,8 @@ const router = createBrowserRouter([
   },
 ]);
 
-
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {/* <App /> */}
     <AuthProvider>
       <RouterProvider router={router} />
     </AuthProvider>

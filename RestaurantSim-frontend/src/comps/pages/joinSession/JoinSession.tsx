@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Card2 } from "../../util/card/Card2";
 import { CardHeader } from "../../util/card/CardHeader";
-import { Navigate } from "react-router";
+import RestaurantProfielen from "../../../Components/RestaurantProfielen/RestaurantProfielen";
 import JoinTeamForm from "./JoinTeamForm";
+import Dashboard from "../dashboard/Dashboard";
+import FinalResults from "../dashboard/FinalResults";
 import AddMemberForm from "./AddMemberForm";
 import Button from "../../util/Button";
 import {
@@ -29,6 +31,9 @@ export default function JoinSession() {
   const members = team?.members ?? [];
   const [savedCode] = useState(() => readTabValue(JOIN_CODE_KEY));
   const [restoring, setRestoring] = useState(Boolean(savedCode));
+  const [activePage, setActivePage] = useState<
+  "profile" | "dashboard" | "final"
+>("profile");
   const [restoreError, setRestoreError] = useState("");
 
   useEffect(() => {
@@ -121,9 +126,65 @@ export default function JoinSession() {
 
   if (restoring) return <p role="status">Restoring your team...</p>;
 
-   if (team?.gameStarted) {
-    return <Navigate to="/preview/profielen" replace />;
-  }
+  if (team?.gameStarted) {
+  return (
+    <div className="w-full">
+
+      <nav className="flex flex-wrap justify-center gap-3 p-4 border-b border-context-border">
+
+        <button
+          type="button"
+          onClick={() => setActivePage("profile")}
+          className="bg-primary text-primary-text px-4 py-2 rounded-lg"
+        >
+          Restaurantprofiel
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActivePage("dashboard")}
+          className="bg-primary text-primary-text px-4 py-2 rounded-lg"
+        >
+          Dashboard
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActivePage("final")}
+          className="bg-primary text-primary-text px-4 py-2 rounded-lg"
+        >
+          Eindresultaten
+        </button>
+
+      </nav>
+
+      {activePage === "profile" && (
+        <RestaurantProfielen
+          key={team.id}
+          joinCode={team.joinCode}
+          profileNumber={team.profileNumber}
+        />
+      )}
+
+      {activePage === "dashboard" && (
+        <Dashboard
+          key={team.id}
+          joinCode={team.joinCode}
+          teamId={team.id}
+        />
+      )}
+
+      {activePage === "final" && (
+        <FinalResults
+          key={team.id}
+          joinCode={team.joinCode}
+          teamId={team.id}
+        />
+      )}
+
+    </div>
+  );
+}
 
   return !team ? (
     <div className="flex flex-1  items-center justify-center">

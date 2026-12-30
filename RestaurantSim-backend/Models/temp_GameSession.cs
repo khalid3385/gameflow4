@@ -12,5 +12,7 @@ public class GameSession
 
     public DateTime? StartedAtUtc { get; set; }
 
+    public DateTime? FinishedAtUtc { get; set; }
+
     public List<Team> Teams { get; set; } = [];
 }

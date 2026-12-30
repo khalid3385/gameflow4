@@ -18,9 +18,9 @@ public class GameSessionService
     private readonly ILogger<GameSessionService> _logger;
 
     public GameSessionService(
-    ApplicationDbContext db,
-    IHubContext<SessionMembersHub> hub,
-    ILogger<GameSessionService> logger)
+        ApplicationDbContext db,
+        IHubContext<SessionMembersHub> hub,
+        ILogger<GameSessionService> logger)
     {
         _db = db;
         _hub = hub;
@@ -38,7 +38,8 @@ public class GameSessionService
         {
             // The database change has already succeeded.
             _logger.LogWarning(exception,
-                "Could not notify the host for session {SessionId}", session.Id);
+                "Could not notify the host for session {SessionId}",
+                session.Id);
         }
     }
 
@@ -124,10 +125,11 @@ public class GameSessionService
 
                 CreatorId = creatorId,
                 CreatedAtUtc = DateTime.UtcNow,
+
                 Teams = preparedTeams.Select(preparedTeam =>
                     new Team
                     {
-                        Name = preparedTeam.Name,
+                        Name = preparedTeam.TeamName,
                         JoinCode = GenerateDifferentCode(),
                         ProfileNumber = preparedTeam.ProfileNumber
                     })
@@ -215,6 +217,7 @@ public class GameSessionService
         _db.TeamMembers.Add(member);
 
         await _db.SaveChangesAsync(cancellationToken);
+
         await NotifyHostAsync(team.GameSession);
 
         return member;
@@ -229,7 +232,8 @@ public class GameSessionService
             .Include(member => member.Team)
             .ThenInclude(team => team.GameSession)
             .SingleOrDefaultAsync(
-                member => member.Id == memberId && member.Team.JoinCode == joinCode,
+                member => member.Id == memberId
+                    && member.Team.JoinCode == joinCode,
                 cancellationToken);
 
         if (member is null)
@@ -238,9 +242,11 @@ public class GameSessionService
         }
 
         var session = member.Team.GameSession;
+
         _db.TeamMembers.Remove(member);
 
         await _db.SaveChangesAsync(cancellationToken);
+
         await NotifyHostAsync(session);
 
         return true;
@@ -309,7 +315,9 @@ public class GameSessionService
                 team => team.JoinCode == joinCode,
                 cancellationToken);
 
-        return team?.Goals.OrderBy(goal => goal.Id).ToList();
+        return team?.Goals
+            .OrderBy(goal => goal.Id)
+            .ToList();
     }
 
     public async Task<Goal?> AddGoalAsync(
@@ -361,6 +369,7 @@ public class GameSessionService
         };
 
         _db.Goals.Add(goal);
+
         await _db.SaveChangesAsync(cancellationToken);
 
         return goal;
@@ -402,7 +411,8 @@ public class GameSessionService
                 "Choose exactly 3 different goals.");
         }
 
-        if (distinctIds.Any(id => team.Goals.All(goal => goal.Id != id)))
+        if (distinctIds.Any(
+            id => team.Goals.All(goal => goal.Id != id)))
         {
             throw new ArgumentException(
                 "Every chosen goal must belong to this team.");
@@ -421,7 +431,106 @@ public class GameSessionService
             .ToList();
     }
 
+    // Bereken en sla de profielwaarden van een team op.
+    public async Task<List<TeamProfielWaarde>?> SaveProfielWaardenAsync(
+        string joinCode,
+        int[] gekozenDoelstellingen,
+        CancellationToken cancellationToken = default)
+    {
+        var team = await _db.Teams
+            .SingleOrDefaultAsync(
+                t => t.JoinCode == joinCode,
+                cancellationToken);
+
+        if (team is null)
+        {
+            return null;
+        }
+
+        // Voorkom dat de beginwaarden opnieuw worden ingesteld.
+        var bestaatAl = await _db.TeamProfielWaarden
+            .AnyAsync(
+                p => p.TeamId == team.Id,
+                cancellationToken);
+
+        if (bestaatAl)
+        {
+            throw new ArgumentException(
+                "De beginwaarden zijn al opgeslagen.");
+        }
+
+        var heeftResultaten = await _db.KPIs
+            .AnyAsync(
+                k => k.TeamId == team.Id,
+                cancellationToken);
+
+        if (heeftResultaten)
+        {
+            throw new ArgumentException(
+                "Het team heeft al KPI-resultaten.");
+        }
+
+        // Bereken de waarden op basis van het toegewezen profiel.
+        var berekendeWaarden = ProfielService.Bereken(
+            team.ProfileNumber,
+            gekozenDoelstellingen);
+
+        var gekozenNamen = gekozenDoelstellingen
+            .Select(ProfielService.GetDoelstelling)
+            .ToHashSet();
+
+        // Maak de records voor de database.
+        var profielWaarden = berekendeWaarden.Select(item =>
+            new TeamProfielWaarde
+            {
+                TeamId = team.Id,
+                KpiNaam = item.Key,
+                Beginwaarde = item.Value,
+                IsGekozen = gekozenNamen.Contains(item.Key)
+            }).ToList();
+
+        _db.TeamProfielWaarden.AddRange(profielWaarden);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqlException
+            {
+                Number: 2601 or 2627
+            })
+        {
+            throw new ArgumentException(
+                "De beginwaarden zijn al opgeslagen.");
+        }
+
+        return profielWaarden;
+    }
+
+    // Haal de opgeslagen profielwaarden van een team op.
+    public async Task<List<TeamProfielWaarde>?> GetProfielWaardenAsync(
+        string joinCode,
+        CancellationToken cancellationToken = default)
+    {
+        var team = await _db.Teams
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                t => t.JoinCode == joinCode,
+                cancellationToken);
+
+        if (team is null)
+        {
+            return null;
+        }
+
+        return await _db.TeamProfielWaarden
+            .AsNoTracking()
+            .Where(p => p.TeamId == team.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     private sealed record PreparedTeam(
-        string Name,
+        string TeamName,
         int ProfileNumber);
 }
