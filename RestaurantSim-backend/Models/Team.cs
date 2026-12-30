@@ -1,3 +1,5 @@
+using RestaurantSim.Models.restaurant;
+
 namespace RestaurantSim.Models;
 
 public class Team
@@ -22,4 +24,6 @@ public class Team
     public string Strategie { get; set; } = string.Empty;
 
     public int Punten { get; set; }
+    
+    public Restaurant Restaurant { get; set; } = new();
 }
