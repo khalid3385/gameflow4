@@ -81,6 +81,10 @@ const router = createBrowserRouter([
         element: <SessionLayout />,
         children: [
           {
+            path: "profielen",
+            element: <RestaurantProfielen />,
+          },
+          {
             path: "roles",
             element: (
               <div className="m-10 w-full">

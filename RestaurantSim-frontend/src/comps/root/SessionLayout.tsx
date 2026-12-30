@@ -2,9 +2,25 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useParams } from "react-router-dom";
 import type { SessionTeam } from "../../api/sessionTypes";
 import TeamsPopover from "../util/team/TeamsPopover";
+
+import { useSessionStatus } from "../util/useSessionStatus";
+
+import { readTabValue } from "../util/tabStorage";
+
+import {
+  JOIN_CODE_KEY,
+  JOINED_SESSION_KEY,
+} from "../util/sessionStorage";
  
 export default function SessionLayout() {
   const { sessionId } = useParams();
+
+  const code =
+    readTabValue(JOINED_SESSION_KEY) === sessionId
+      ? readTabValue(JOIN_CODE_KEY)
+      : null;
+
+  useSessionStatus(Number(sessionId), code);
   const [teams, setTeams] = useState<SessionTeam[]>([]);
   const [showTeams, setShowTeams] = useState(false);
   const [loadingTeams, setLoadingTeams] = useState(false);
@@ -87,7 +103,7 @@ export default function SessionLayout() {
   }, [showTeams]);
  
   return (
-    <div className="session-layout">
+    <div className="session-layout w-full">
       <div
         className="session-layout__teams"
         ref={teamsContainerRef}

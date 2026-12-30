@@ -6,10 +6,14 @@ import { Link } from "react-router";
 import { HubConnectionBuilder } from "@microsoft/signalr";
 import { readTabValue, writeTabValue } from "../../util/tabStorage";
 
-import { SubmitButton } from "../../util/Button";
+import Button, { SubmitButton } from "../../util/Button";
 import { ErrorMessage } from "../../util/TextInput";
 import CreateTeamForm from "./CreateTeamForm";
 import CreatedTeamRow from "./CreatedTeam";
+
+import { useNavigate } from "react-router";
+
+import { forgetSession, HOST_SESSION_KEY } from "../../util/sessionStorage";
 
 export type CreatedTeam = {
   index?: number;
@@ -26,14 +30,9 @@ type CreatedSession = {
   teams: CreatedTeam[];
 };
 
-const SESSION_ID_KEY = "restauflow.hostSessionId";
-
 function readSessionId() {
-  const id = Number(readTabValue(SESSION_ID_KEY));
-
-  return Number.isSafeInteger(id) && id > 0
-    ? id
-    : null;
+  const id = Number(readTabValue(HOST_SESSION_KEY));
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
 const MAX_TEAMS = 8;
@@ -44,9 +43,11 @@ const CreateSession = () => {
   const [createError, setCreateError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [isStopping, setIsStopping] = useState(false);
 
   const [sessionId, setSessionId] = useState(readSessionId);
   const [liveError, setLiveError] = useState("");
+  const navigate = useNavigate();
 
   // Connect to live session member updates.
   useEffect(() => {
@@ -64,24 +65,24 @@ const CreateSession = () => {
       const version = ++readVersion;
 
       try {
-        const fresh = await connection.invoke<CreatedSession | null>(
+        const latestSession = await connection.invoke<CreatedSession | null>(
           "GetSession",
           sessionId,
         );
 
         if (!active || version !== readVersion) return;
 
-        if (!fresh) {
-          writeTabValue(SESSION_ID_KEY, null);
+        if (!latestSession) {
+          forgetSession(sessionId!);
 
-          setSessionId(null);
-          setSession(null);
-          setLiveError("This session is no longer available.");
+          void navigate("/", {
+            replace: true,
+          });
 
           return;
         }
 
-        setSession(fresh);
+        setSession(latestSession);
         setLiveError("");
       } catch {
         if (active && version === readVersion) {
@@ -133,7 +134,7 @@ const CreateSession = () => {
       active = false;
       void connection.stop().catch(() => {});
     };
-  }, [sessionId]);
+  }, [sessionId, navigate]);
 
   // Create a new game session.
   async function createSession() {
@@ -171,12 +172,7 @@ const CreateSession = () => {
 
       setSession(created);
       setSessionId(created.id);
-
-      writeTabValue(
-        SESSION_ID_KEY,
-        String(created.id)
-      );
-
+      writeTabValue(HOST_SESSION_KEY, String(created.id));
       setLiveError("");
       setTeams([]);
     } catch {
@@ -234,6 +230,47 @@ const CreateSession = () => {
       );
     } finally {
       setIsStarting(false);
+    }
+  }
+  async function stopSession() {
+    if (!session || isStarting || isStopping) return;
+
+    const confirmed = window.confirm(
+      "Stop this session for everyone? All teams and game data will be permanently deleted.",
+    );
+
+    if (!confirmed) return;
+
+    setCreateError(null);
+    setIsStopping(true);
+
+    try {
+      const response = await fetch(`/sessions/${session.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        setCreateError("Sign in as the session host to stop the session.");
+
+        return;
+      }
+
+      if (response.status !== 204 && response.status !== 404) {
+        setCreateError("Could not stop the session. Please try again.");
+
+        return;
+      }
+
+      forgetSession(session.id);
+
+      void navigate("/", {
+        replace: true,
+      });
+    } catch {
+      setCreateError("Could not stop the session. Please try again.");
+    } finally {
+      setIsStopping(false);
     }
   }
 
@@ -367,6 +404,45 @@ const CreateSession = () => {
 
         {/* Session actions */}
         <section className="flex flex-col items-start gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <SubmitButton
+              onClick={() => (session ? startSession() : createSession())}
+              className="py-3"
+              disabled={
+                session
+                  ? hasStarted || isStarting || isStopping
+                  : isCreating || teams.length <= 0
+              }
+              text={
+                session
+                  ? hasStarted
+                    ? "Simulation Started"
+                    : isStarting
+                      ? "Starting..."
+                      : "Start Simulation"
+                  : "Create Session & Generate Codes"
+              }
+            />
+
+            {session && (
+              <Button
+                type="button"
+                className="
+        border border-red-700
+        text-red-700
+        py-3!
+        not-disabled:hover:bg-red-50
+        disabled:opacity-60
+      "
+                disabled={isStarting || isStopping}
+                onClick={stopSession}
+              >
+                {isStopping ? "Stopping..." : "Stop Session"}
+              </Button>
+            )}
+          </div>
+
+          {liveError && <p role="status">{liveError}</p>}
 
           <div className="flex flex-wrap items-center gap-3">
 

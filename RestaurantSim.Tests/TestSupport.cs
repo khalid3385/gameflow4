@@ -120,7 +120,14 @@ internal sealed class FakeHubClients : IHubClients
     public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) => Proxy;
     public IClientProxy Client(string connectionId) => Proxy;
     public IClientProxy Clients(IReadOnlyList<string> connectionIds) => Proxy;
-    public IClientProxy Group(string groupName) => Proxy;
+    public List<string> NotifiedGroups { get; } = [];
+
+    public IClientProxy Group(string groupName)
+    {
+        NotifiedGroups.Add(groupName);
+
+        return Proxy;
+    }
     public IClientProxy GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) => Proxy;
     public IClientProxy Groups(IReadOnlyList<string> groupNames) => Proxy;
     public IClientProxy Users(IReadOnlyList<string> userIds) => Proxy;

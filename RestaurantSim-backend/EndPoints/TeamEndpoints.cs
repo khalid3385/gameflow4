@@ -56,7 +56,8 @@ public static class TeamEndpoints
                         member.Id,
                         member.Name))
                     .ToList(),
-                team.GameSession.StartedAtUtc is not null);
+                team.GameSession.StartedAtUtc is not null,
+                team.GameSessionId);
 
             return Results.Ok(response);
         })
