@@ -8,6 +8,11 @@ using RestaurantSim.Hubs;
 
 namespace RestaurantSim.Services;
 
+public sealed class SessionConflictException(string message)
+    : InvalidOperationException(message)
+{
+}
+
 public class GameSessionService
 {
     private const int MaxGoals = 6;
@@ -334,6 +339,41 @@ public class GameSessionService
         await NotifyStatusAsync(session, "running");
 
         return session;
+    }
+
+    public async Task<bool> PauseSessionAsync(
+    int sessionId,
+    string creatorId,
+    CancellationToken ct = default)
+    {
+        var session = await _db.GameSessions
+            .SingleOrDefaultAsync(
+                s => s.Id == sessionId
+                    && s.CreatorId == creatorId,
+                ct);
+
+        if (session is null)
+        {
+            return false;
+        }
+        
+        if (session.StartedAtUtc is null ||
+            session.FinishedAtUtc is not null ||
+            session.PausedAtUtc is not null)
+        {
+            throw new SessionConflictException(
+                "Only a running session can be paused.");
+        }
+
+        // TODO: Save gameplay progress.
+
+        session.PausedAtUtc = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(ct);
+
+        await NotifyStatusAsync(session, "paused");
+
+        return true;
     }
 
     public async Task<List<Goal>?> GetGoalsAsync(

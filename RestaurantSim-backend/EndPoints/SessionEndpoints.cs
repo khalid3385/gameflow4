@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using RestaurantSim.Services;
 using RestaurantSim.DTO;
+using Microsoft.EntityFrameworkCore;
 
 namespace RestaurantSim.Endpoints;
 
@@ -137,11 +138,58 @@ public static class SessionEndpoints
         })
         .RequireAuthorization();
 
+        var controls = endpoints
+            .MapGroup("/sessions/{sessionId:int}")
+            .RequireAuthorization()
+            .AddEndpointFilter(async (context, next) =>
+            {
+                try
+                {
+                    return await next(context);
+                }
+                catch (SessionConflictException ex)
+                {
+                    return Results.Conflict(new
+                    {
+                        error = ex.Message
+                    });
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    return Results.Conflict(new
+                    {
+                        error = "Session changed. Refresh and try again."
+                    });
+                }
+            });
+
+        controls.MapPost("/pause", async (
+            int sessionId,
+            ClaimsPrincipal user,
+            GameSessionService service,
+            CancellationToken ct) =>
+        {
+            var owner = user.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (owner is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            return await service.PauseSessionAsync(
+                sessionId,
+                owner,
+                ct)
+                    ? Results.NoContent()
+                    : Results.NotFound();
+        });
+
         endpoints.MapDelete("/sessions/{sessionId:int}", async (
-        int sessionId,
-        ClaimsPrincipal user,
-        GameSessionService service,
-        CancellationToken cancellationToken) =>
+            int sessionId,
+            ClaimsPrincipal user,
+            GameSessionService service,
+            CancellationToken cancellationToken) =>
         {
             var creatorId =
                 user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
