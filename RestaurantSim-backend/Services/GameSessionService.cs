@@ -356,7 +356,7 @@ public class GameSessionService
         {
             return false;
         }
-        
+
         if (session.StartedAtUtc is null ||
             session.FinishedAtUtc is not null ||
             session.PausedAtUtc is not null)
@@ -374,6 +374,105 @@ public class GameSessionService
         await NotifyStatusAsync(session, "paused");
 
         return true;
+    }
+
+    public Task<List<PausedSessionResponse>> GetPausedSessionsAsync(
+    string creatorId,
+    CancellationToken ct = default)
+    {
+        return _db.GameSessions
+            .AsNoTracking()
+            .Where(s =>
+                s.CreatorId == creatorId &&
+                s.PausedAtUtc != null &&
+                s.StartedAtUtc != null &&
+                s.FinishedAtUtc == null)
+            .OrderByDescending(s => s.PausedAtUtc)
+            .Select(s => new PausedSessionResponse(
+                s.Id,
+                s.PausedAtUtc!.Value,
+                s.Teams
+                    .OrderBy(t => t.Id)
+                    .Select(t => t.Name)
+                    .ToList()))
+            .ToListAsync(ct);
+    }
+
+    public async Task<bool> ResumeSessionAsync(
+    int sessionId,
+    string creatorId,
+    CancellationToken ct = default)
+    {
+        var session = await _db.GameSessions
+            .Include(s => s.Teams)
+            .SingleOrDefaultAsync(
+                s => s.Id == sessionId
+                    && s.CreatorId == creatorId,
+                ct);
+
+        if (session is null)
+        {
+            return false;
+        }
+
+        // Only paused sessions can be resumed.
+        if (session.PausedAtUtc is null ||
+            session.StartedAtUtc is null ||
+            session.FinishedAtUtc is not null)
+        {
+            throw new SessionConflictException(
+                "Only a paused session can be resumed.");
+        }
+
+        // Prevent any of the previous team codes
+        // from being issued again during this resume.
+        var excluded = session.Teams
+            .Select(t => t.JoinCode)
+            .ToHashSet();
+
+        // TODO: Restore gameplay progress.
+
+        session.PausedAtUtc = null;
+        session.ResumeCount++;
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            foreach (var team in session.Teams)
+            {
+                string code;
+
+                do
+                {
+                    code = SessionCodeGenerator.Generate();
+                }
+                while (!excluded.Add(code));
+
+                team.JoinCode = code;
+            }
+
+            try
+            {
+                // Save all new codes and the session
+                // status together.
+                await _db.SaveChangesAsync(ct);
+
+                await NotifyHostAsync(session);
+
+                return true;
+            }
+            catch (DbUpdateException ex) when (
+                ex.InnerException is SqlException
+                {
+                    Number: 2601 or 2627
+                })
+            {
+                // Another session owns a generated code.
+                // Generate another set and try again.
+            }
+        }
+
+        throw new SessionConflictException(
+            "Could not issue new team codes. Try again.");
     }
 
     public async Task<List<Goal>?> GetGoalsAsync(

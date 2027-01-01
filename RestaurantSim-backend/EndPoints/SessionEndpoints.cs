@@ -185,6 +185,48 @@ public static class SessionEndpoints
                     : Results.NotFound();
         });
 
+        controls.MapPost("/resume", async (
+            int sessionId,
+            ClaimsPrincipal user,
+            GameSessionService service,
+            CancellationToken ct) =>
+        {
+            var owner = user.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+            if (owner is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            return await service.ResumeSessionAsync(
+                sessionId,
+                owner,
+                ct)
+                    ? Results.NoContent()
+                    : Results.NotFound();
+        });
+
+        endpoints.MapGet("/sessions/paused", async (
+            ClaimsPrincipal user,
+            GameSessionService service,
+            CancellationToken ct) =>
+        {
+            var owner = user.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (owner is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            return Results.Ok(
+                await service.GetPausedSessionsAsync(
+                    owner,
+                    ct));
+        })
+        .RequireAuthorization();
+
         endpoints.MapDelete("/sessions/{sessionId:int}", async (
             int sessionId,
             ClaimsPrincipal user,
