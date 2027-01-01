@@ -19,7 +19,9 @@ public class DashboardService
         string userId)
     {
         var sessionExists = await _db.GameSessions.AnyAsync(
-            s => s.Id == gameSessionId && s.CreatorId == userId);
+            s => s.Id == gameSessionId
+            && s.CreatorId == userId
+            && s.PausedAtUtc == null);
 
         if (!sessionExists)
             return null;
@@ -32,7 +34,7 @@ public class DashboardService
         string joinCode,
         bool finalResults = false)
     {
-        var team = await _db.Teams
+        var team = await _db.JoinableTeams
             .AsNoTracking()
             .SingleOrDefaultAsync(t => t.JoinCode == joinCode);
 
@@ -54,11 +56,11 @@ public class DashboardService
 
 
         // Controleer of de sessie definitief is afgerond.
-var sessionFinished = await _db.GameSessions.AnyAsync(
-    s => s.Id == gameSessionId
-      && s.StartedAtUtc != null
-      && s.FinishedAtUtc != null
-);
+        var sessionFinished = await _db.GameSessions.AnyAsync(
+            s => s.Id == gameSessionId
+              && s.StartedAtUtc != null
+              && s.FinishedAtUtc != null
+        );
 
         // Haal alle rondes van de sessie op.
         var rounds = await _db.Rondes
@@ -201,17 +203,17 @@ var sessionFinished = await _db.GameSessions.AnyAsync(
             ))
             .ToListAsync();
 
-       return new DashboardResponseDto(
-    gameSessionId,
-    teams,
-    rounds,
-    kpis,
-    goals,
-    decisions,
-    events,
-    feedback,
-    profielWaarden,
-    competitionFinished
-);
+        return new DashboardResponseDto(
+     gameSessionId,
+     teams,
+     rounds,
+     kpis,
+     goals,
+     decisions,
+     events,
+     feedback,
+     profielWaarden,
+     competitionFinished
+ );
     }
 }

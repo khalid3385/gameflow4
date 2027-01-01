@@ -27,6 +27,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Goal> Goals => Set<Goal>();
     public DbSet<TeamProfielWaarde> TeamProfielWaarden =>
     Set<TeamProfielWaarde>();
+    public IQueryable<Team> JoinableTeams =>
+        Teams.Where(t => t.GameSession.PausedAtUtc == null);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

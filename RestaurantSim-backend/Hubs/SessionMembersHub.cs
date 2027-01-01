@@ -10,33 +10,42 @@ namespace RestaurantSim.Hubs;
 public sealed class SessionMembersHub(
     ApplicationDbContext db) : Hub
 {
-    internal static string SessionGroup(int id)
-        => $"session:{id}";
+    internal static string SessionGroup(
+    int id,
+    int resumeCount)
+    {
+        return resumeCount == 0
+            ? $"session:{id}"
+            : $"session:{id}:{resumeCount}";
+    }
 
     public async Task<string?> WatchSession(
-        int sessionId,
-        string joinCode)
+    int sessionId,
+    string joinCode)
     {
         var ct = Context.ConnectionAborted;
 
-        var team = db.Teams.Where(t =>
+        var team = db.JoinableTeams.Where(t =>
             t.GameSessionId == sessionId &&
             t.JoinCode == joinCode);
 
-        // Verify that the player belongs to this session.
-        if (!await team.AnyAsync(ct))
+        var generation = await team
+            .Select(t => (int?)t.GameSession.ResumeCount)
+            .SingleOrDefaultAsync(ct);
+
+        if (generation is null)
         {
             return null;
         }
 
-        // Add this connection to its session group.
         await Groups.AddToGroupAsync(
             Context.ConnectionId,
-            SessionGroup(sessionId),
+            SessionGroup(sessionId, generation.Value),
             ct);
 
-        // Return the current status immediately.
         return await team
+            .Where(t =>
+                t.GameSession.ResumeCount == generation.Value)
             .Select(t =>
                 t.GameSession.StartedAtUtc == null
                     ? "waiting"
@@ -63,7 +72,8 @@ public sealed class SessionMembersHub(
             .SingleOrDefaultAsync(
                 session =>
                     session.Id == sessionId &&
-                    session.CreatorId == creatorId,
+                    session.CreatorId == creatorId &&
+                    session.PausedAtUtc == null,
                 Context.ConnectionAborted);
 
         if (session is null)

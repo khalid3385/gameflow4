@@ -50,7 +50,9 @@ public class GameSessionService
         try
         {
             await _hub.Clients
-                .Group(SessionMembersHub.SessionGroup(session.Id))
+                .Group(SessionMembersHub.SessionGroup(
+                    session.Id,
+                    session.ResumeCount))
                 .SendAsync(
                     "SessionStatusChanged",
                     session.Id,
@@ -187,7 +189,7 @@ public class GameSessionService
         string joinCode,
         CancellationToken cancellationToken = default)
     {
-        return await _db.Teams
+        return await _db.JoinableTeams
             .AsNoTracking()
             .Include(team => team.Members)
             .Include(team => team.GameSession)
@@ -201,7 +203,7 @@ public class GameSessionService
         string name,
         CancellationToken cancellationToken = default)
     {
-        var team = await _db.Teams
+        var team = await _db.JoinableTeams
             .Include(team => team.Members)
             .Include(team => team.GameSession)
             .SingleOrDefaultAsync(
@@ -258,7 +260,8 @@ public class GameSessionService
             .ThenInclude(team => team.GameSession)
             .SingleOrDefaultAsync(
                 member => member.Id == memberId
-                    && member.Team.JoinCode == joinCode,
+                && member.Team.JoinCode == joinCode
+                && member.Team.GameSession.PausedAtUtc == null,
                 cancellationToken);
 
         if (member is null)
@@ -284,7 +287,9 @@ public class GameSessionService
         var sessionExists = await _db.GameSessions
             .AsNoTracking()
             .AnyAsync(
-                session => session.Id == sessionId,
+                session =>
+                    session.Id == sessionId &&
+                    session.PausedAtUtc == null,
                 cancellationToken);
 
         if (!sessionExists)
@@ -292,7 +297,7 @@ public class GameSessionService
             return null;
         }
 
-        return await _db.Teams
+        return await _db.JoinableTeams
             .AsNoTracking()
             .Include(team => team.Members)
             .Where(team => team.GameSessionId == sessionId)
@@ -335,7 +340,7 @@ public class GameSessionService
         string joinCode,
         CancellationToken cancellationToken = default)
     {
-        var team = await _db.Teams
+        var team = await _db.JoinableTeams
             .AsNoTracking()
             .Include(team => team.Goals)
             .SingleOrDefaultAsync(
@@ -352,7 +357,7 @@ public class GameSessionService
         string description,
         CancellationToken cancellationToken = default)
     {
-        var team = await _db.Teams
+        var team = await _db.JoinableTeams
             .Include(team => team.Goals)
             .SingleOrDefaultAsync(
                 team => team.JoinCode == joinCode,
@@ -407,7 +412,7 @@ public class GameSessionService
         List<int> goalIds,
         CancellationToken cancellationToken = default)
     {
-        var team = await _db.Teams
+        var team = await _db.JoinableTeams
             .Include(team => team.Goals)
             .SingleOrDefaultAsync(
                 team => team.JoinCode == joinCode,
@@ -464,7 +469,7 @@ public class GameSessionService
         int[] gekozenDoelstellingen,
         CancellationToken cancellationToken = default)
     {
-        var team = await _db.Teams
+        var team = await _db.JoinableTeams
             .SingleOrDefaultAsync(
                 t => t.JoinCode == joinCode,
                 cancellationToken);
@@ -540,7 +545,7 @@ public class GameSessionService
         string joinCode,
         CancellationToken cancellationToken = default)
     {
-        var team = await _db.Teams
+        var team = await _db.JoinableTeams
             .AsNoTracking()
             .SingleOrDefaultAsync(
                 t => t.JoinCode == joinCode,
@@ -577,7 +582,7 @@ public class GameSessionService
             return false;
         }
 
-        var teams = _db.Teams
+        var teams = _db.JoinableTeams
             .Where(t => t.GameSessionId == sessionId);
 
         await teams
