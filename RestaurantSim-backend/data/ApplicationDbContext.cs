@@ -55,6 +55,13 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
             session.Property(s => s.StartedAtUtc)
                 .HasConversion(utcConverter);
 
+            session.Property(s => s.PausedAtUtc)
+                .HasConversion(utcConverter)
+                .IsConcurrencyToken();
+
+            session.Property(s => s.ResumeCount)
+                .IsConcurrencyToken();
+
             session.HasOne<IdentityUser>()
                 .WithMany()
                 .HasForeignKey(s => s.CreatorId)
