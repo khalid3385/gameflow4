@@ -47,6 +47,10 @@ else
     app.UseHttpsRedirection();
 }
 
+// In the Docker image the built React app is served from wwwroot.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -61,5 +65,8 @@ app.MapHub<SessionMembersHub>(
         options.CloseOnAuthenticationExpiration = true;
     })
     .RequireAuthorization();
+
+// Client-side routes (/create, /join, /game, ...) fall back to the React app.
+app.MapFallbackToFile("index.html");
 
 app.Run();
