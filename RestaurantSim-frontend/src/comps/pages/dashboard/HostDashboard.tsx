@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router";
+import { useHostSession } from "../../util/useHostSession";
 
 import {
   getDashboardData,
@@ -15,6 +16,10 @@ import {
 
 export default function HostDashboard() {
   const { sessionId } = useParams();
+
+  useHostSession(
+    sessionId ? Number(sessionId) : null,
+  );
 
   return (
     <HostDashboardContent

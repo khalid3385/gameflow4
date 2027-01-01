@@ -1,11 +1,10 @@
 import { CardHeader } from "../../util/card/CardHeader";
 import { Card2 } from "../../util/card/Card2";
-
-import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { HubConnectionBuilder } from "@microsoft/signalr";
 import { readTabValue, writeTabValue } from "../../util/tabStorage";
+import { useState } from "react";
 
+import { useHostSession, type CreatedSession } from "../../util/useHostSession";
 import Button, { SubmitButton } from "../../util/Button";
 import { ErrorMessage } from "../../util/TextInput";
 import CreateTeamForm from "./CreateTeamForm";
@@ -19,13 +18,6 @@ export type CreatedTeam = {
   joinCode?: string;
   profileNumber: number;
   memberNames?: string[];
-};
-
-type CreatedSession = {
-  id: number;
-  createdAtUtc: string;
-  startedAtUtc: string | null;
-  teams: CreatedTeam[];
 };
 
 function readSessionId() {
@@ -46,89 +38,10 @@ const CreateSession = () => {
   const busy = isStarting || closing !== null;
 
   const [sessionId, setSessionId] = useState(readSessionId);
-  const [liveError, setLiveError] = useState("");
+
+  const liveError = useHostSession(sessionId, setSession);
+
   const navigate = useNavigate();
-
-  // Connect to live session member updates.
-  useEffect(() => {
-    if (sessionId === null) return;
-
-    const connection = new HubConnectionBuilder()
-      .withUrl("/hubs/session-members")
-      .withAutomaticReconnect()
-      .build();
-
-    let active = true;
-    let readVersion = 0;
-
-    async function refreshSession() {
-      const version = ++readVersion;
-
-      try {
-        const latestSession = await connection.invoke<CreatedSession | null>(
-          "GetSession",
-          sessionId,
-        );
-
-        if (!active || version !== readVersion) return;
-
-        if (!latestSession) {
-          forgetSession(sessionId!);
-
-          void navigate("/", {
-            replace: true,
-          });
-
-          return;
-        }
-
-        setSession(latestSession);
-        setLiveError("");
-      } catch {
-        if (active && version === readVersion) {
-          setLiveError("Could not load team members. Refresh to retry.");
-        }
-      }
-    }
-
-    connection.on("SessionMembersChanged", (changedId: number) => {
-      if (changedId === sessionId) {
-        void refreshSession();
-      }
-    });
-
-    connection.onreconnecting(() => {
-      readVersion++;
-
-      if (active) {
-        setLiveError("Reconnecting live member updates...");
-      }
-    });
-
-    connection.onreconnected(() => void refreshSession());
-
-    connection.onclose(() => {
-      readVersion++;
-
-      if (active) {
-        setLiveError("Live updates disconnected. Refresh to retry.");
-      }
-    });
-
-    void connection
-      .start()
-      .then(refreshSession)
-      .catch(() => {
-        if (active) {
-          setLiveError("Could not connect to live updates. Refresh to retry.");
-        }
-      });
-
-    return () => {
-      active = false;
-      void connection.stop().catch(() => {});
-    };
-  }, [sessionId, navigate]);
 
   // Create a new game session.
   async function createSession() {
@@ -165,7 +78,6 @@ const CreateSession = () => {
       setSession(created);
       setSessionId(created.id);
       writeTabValue(HOST_SESSION_KEY, String(created.id));
-      setLiveError("");
       setTeams([]);
     } catch {
       setCreateError("Could not create the session. Please try again.");

@@ -301,4 +301,49 @@ public class PauseResumeTests
 
         Assert.Empty(hub.FakeClients.Proxy.Sent);
     }
+
+    [Fact]
+    public async Task ASecondHostTabCannotOverwriteAnAlreadyResumedSession()
+    {
+        var database = new TestDatabase();
+
+        var session = await database.SeedSessionAsync(
+            "host",
+            "111111");
+
+        var firstTab = database.CreateService();
+
+        await firstTab.StartSessionAsync(
+            session.Id,
+            "host");
+
+        await firstTab.PauseSessionAsync(
+            session.Id,
+            "host");
+
+        // The second tab retrieves the paused session.
+        using var stale = database.CreateContext();
+
+        var previous = await stale.GameSessions.SingleAsync();
+
+        // The first tab resumes it.
+        Assert.True(
+            await firstTab.ResumeSessionAsync(
+                session.Id,
+                "host"));
+
+        // The second tab still has outdated information.
+        previous.PausedAtUtc = null;
+        previous.ResumeCount++;
+
+        // Entity Framework should reject the outdated update.
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
+            () => stale.SaveChangesAsync());
+
+        using var check = database.CreateContext();
+
+        Assert.Equal(
+            1,
+            (await check.GameSessions.SingleAsync()).ResumeCount);
+    }
 }

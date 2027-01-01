@@ -227,30 +227,29 @@ public static class SessionEndpoints
         })
         .RequireAuthorization();
 
-        endpoints.MapDelete("/sessions/{sessionId:int}", async (
+        controls.MapDelete("", async (
             int sessionId,
             ClaimsPrincipal user,
             GameSessionService service,
             CancellationToken cancellationToken) =>
         {
-            var creatorId =
-                user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var creatorId =
+            user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            if (creatorId is null)
-            {
-                return Results.Unauthorized();
-            }
+        if (creatorId is null)
+        {
+            return Results.Unauthorized();
+        }
 
-            var stopped = await service.StopSessionAsync(
-                sessionId,
-                creatorId,
-                cancellationToken);
+        var stopped = await service.StopSessionAsync(
+            sessionId,
+            creatorId,
+            cancellationToken);
 
-            return stopped
-                ? Results.NoContent()
-                : Results.NotFound();
-        })
-        .RequireAuthorization();
+        return stopped
+            ? Results.NoContent()
+            : Results.NotFound();
+        });
 
         return endpoints;
     }
