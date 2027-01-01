@@ -1,18 +1,12 @@
-import {
-  HubConnectionBuilder,
-  HubConnectionState,
-} from "@microsoft/signalr";
+import { HubConnectionBuilder, HubConnectionState } from "@microsoft/signalr";
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { forgetSession } from "./sessionStorage";
 
-type Status = "waiting" | "running" | "stopped";
+type Status = "waiting" | "running" | "paused" | "stopped";
 
-export function useSessionStatus(
-  sessionId?: number,
-  joinCode?: string | null,
-) {
+export function useSessionStatus(sessionId?: number, joinCode?: string | null) {
   const navigate = useNavigate();
 
   const [last, setLast] = useState<{
@@ -42,14 +36,16 @@ export function useSessionStatus(
     function apply(status: Status | null) {
       if (!active) return;
 
-      // The session has stopped or no longer exists.
-      if (!status || status === "stopped") {
+      if (!status || status === "paused" || status === "stopped") {
         active = false;
 
         forgetSession(id);
 
         void navigate("/", {
           replace: true,
+          state: {
+            paused: status === "paused",
+          },
         });
 
         return;
@@ -86,10 +82,7 @@ export function useSessionStatus(
           apply(status);
         }
       } catch {
-        if (
-          active &&
-          connection.state === HubConnectionState.Connected
-        ) {
+        if (active && connection.state === HubConnectionState.Connected) {
           await connection.stop();
         }
       }
@@ -105,10 +98,7 @@ export function useSessionStatus(
 
     function start() {
       if (active) {
-        void connection
-          .start()
-          .then(subscribe)
-          .catch(retryStart);
+        void connection.start().then(subscribe).catch(retryStart);
       }
     }
 
@@ -129,7 +119,5 @@ export function useSessionStatus(
     };
   }, [sessionId, joinCode, navigate]);
 
-  return last && last.id === sessionId
-    ? last.status
-    : undefined;
+  return last && last.id === sessionId ? last.status : undefined;
 }
